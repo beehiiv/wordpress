@@ -1,4 +1,4 @@
-// @demo-acs AC-001 AC-002 AC-003 AC-009 AC-013 AC-014 AC-015 AC-016 AC-017 AC-018 AC-019 AC-022
+// @demo-acs AC-001 AC-002 AC-003 AC-009 AC-012 AC-013 AC-014 AC-015 AC-016 AC-017 AC-018 AC-019 AC-022 AC-023
 /**
  * One-take demo for intake 251e59b4: Custom HTML blocks sent to beehiiv as
  * HTML Snippets, with a per-block "Newsletter only" option (PRD-07.2.02).
@@ -193,6 +193,34 @@ test( 'Custom HTML to beehiiv: full walkthrough', async ( { page } ) => {
 	);
 	await saveDraft( page );
 	await caption( page, 'Saved', 1200 );
+
+	// The script notice: a sidebar message and a mark on the block, like omitted blocks.
+	await page
+		.getByRole( 'button', { name: 'beehiiv', exact: true } )
+		.first()
+		.click();
+	const notice = page.locator(
+		'.beehiiv-post-settings-notice__unsupported-html'
+	);
+	await expect( notice ).toContainText(
+		'1 Custom HTML block has script or iframe elements that will not be included in this newsletter.'
+	);
+	const marked = canvas.locator(
+		'[data-type="core/html"].beehiiv-unsupported-html-block'
+	);
+	await expect( marked ).toHaveCount( 1 );
+	await point( page, notice, 800 );
+	await caption(
+		page,
+		'The beehiiv sidebar says one Custom HTML block has script or iframe elements that are not included, like the omitted-block notice (AC-012)',
+		5000
+	);
+	await point( page, marked, 800 );
+	await caption(
+		page,
+		'The block is marked on the canvas the same way as an omitted block. Only the block with the script is marked (AC-023)',
+		5000
+	);
 
 	// 3. Publish and look at the site and the feed -------------------------
 	await caption(
