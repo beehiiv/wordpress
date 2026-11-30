@@ -757,6 +757,23 @@ final class BlockConverter {
 				continue;
 			}
 
+			// A Media & Text block hands back the HTML blocks it holds, which follow it. They are
+			// passed up to this loop's caller too, so they are not lost inside a column.
+			if ( 'core/media-text' === $block_name ) {
+				$trailing_blocks = [];
+				$media_text      = self::convert_media_text_block( $wp_block, $trailing_blocks );
+
+				if ( ! empty( $media_text ) ) {
+					$beehiiv_blocks[] = $media_text;
+				}
+
+				if ( null !== $html_blocks ) {
+					$html_blocks = array_merge( $html_blocks, $trailing_blocks );
+				}
+
+				continue;
+			}
+
 			if ( 'core/buttons' === $block_name ) {
 				$beehiiv_blocks = array_merge( $beehiiv_blocks, self::convert_buttons_block( $wp_block ) );
 				continue;

@@ -159,6 +159,40 @@ class BlockConverterHtmlTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * AC-009: a script or iframe that is never closed is removed to the end, and its code is not sent as text.
+	 */
+	public function test_unclosed_script_or_iframe_sends_no_code_as_text(): void {
+		$post = $this->create_post(
+			$this->html_block( '<p>Keep</p><script>trackAd(1)' )
+			. $this->html_block( '<p>Keep too</p><iframe src="https://example.com">fallback text' )
+		);
+
+		$blocks = BlockConverter::convert_supported_blocks( $post );
+
+		$this->assertSame( array( '<p>Keep</p>', '<p>Keep too</p>' ), array_column( $blocks, 'html' ) );
+	}
+
+	/**
+	 * AC-006: a Custom HTML block in a Media & Text block inside a column is not dropped.
+	 */
+	public function test_html_block_in_media_text_inside_a_column_is_not_dropped(): void {
+		$media_text = '<!-- wp:media-text {"mediaUrl":"https://example.com/a.jpg","mediaType":"image"} -->'
+			. "\n<div class=\"wp-block-media-text is-stacked-on-mobile\">"
+			. '<figure class="wp-block-media-text__media"><img src="https://example.com/a.jpg" alt=""/></figure>'
+			. '<div class="wp-block-media-text__content">'
+			. $this->paragraph( 'Text' ) . $this->html_block( '<p>Nested snippet</p>' )
+			. "</div></div>\n<!-- /wp:media-text -->";
+		$columns    = "<!-- wp:columns -->\n<div class=\"wp-block-columns\">"
+			. "<!-- wp:column -->\n<div class=\"wp-block-column\">" . $media_text
+			. "</div>\n<!-- /wp:column --></div>\n<!-- /wp:columns -->";
+		$post       = $this->create_post( $columns );
+
+		$blocks = BlockConverter::convert_supported_blocks( $post );
+
+		$this->assertContains( '<p>Nested snippet</p>', array_column( $blocks, 'html' ) );
+	}
+
+	/**
 	 * AC-015, AC-021: a newsletter-only block still syncs and carries no visibility rule.
 	 */
 	public function test_newsletter_only_block_still_syncs_without_visibility_rule(): void {

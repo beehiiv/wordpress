@@ -23,8 +23,10 @@ final class HtmlBlockConverter {
 	/**
 	 * Remove `<script>` and `<iframe>` elements from HTML.
 	 *
-	 * Whole elements are removed, together with their content. Any stray opening or
-	 * closing tag left behind is removed as well. Everything else is left untouched.
+	 * Whole elements are removed, together with their content. An element that is never
+	 * closed is removed to the end of the HTML, because a browser reads everything after an
+	 * open script or iframe tag as that element's content. Any stray closing tag left behind
+	 * is removed as well. Everything else is left untouched.
 	 *
 	 * @param string $html Raw HTML.
 	 * @return string
@@ -32,8 +34,9 @@ final class HtmlBlockConverter {
 	 */
 	public static function strip_unsupported_elements( string $html ): string {
 		$html = (string) preg_replace( '#<\s*(script|iframe)\b[^>]*>.*?<\s*/\s*\1\s*>#is', '', $html );
+		$html = (string) preg_replace( '#<\s*(?:script|iframe)\b.*$#is', '', $html );
 
-		return (string) preg_replace( '#<\s*/?\s*(?:script|iframe)\b[^>]*>#i', '', $html );
+		return (string) preg_replace( '#<\s*/\s*(?:script|iframe)\b[^>]*>#i', '', $html );
 	}
 
 	/**
