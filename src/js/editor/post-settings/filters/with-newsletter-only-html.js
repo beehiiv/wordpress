@@ -2,25 +2,20 @@
  * "Newsletter only" option on Custom HTML blocks.
  *
  * Adds a per-block option that sends the block to beehiiv without showing it on the
- * WordPress site, a label on blocks that have it on (a class on the block, with the
- * text drawn by CSS), and a notice when the block holds
- * script or iframe elements, which beehiiv does not accept.
+ * WordPress site, and a label on blocks that have it on (a class on the block, with the
+ * text drawn by CSS). A block that holds script or iframe elements, which beehiiv does
+ * not accept, is marked on the canvas like an omitted block. The sidebar notice for
+ * those blocks lives in components/omitted-blocks-notice.js.
  */
 import { __ } from '@wordpress/i18n';
 import { addFilter } from '@wordpress/hooks';
 import { createHigherOrderComponent } from '@wordpress/compose';
-import { useSelect } from '@wordpress/data';
-import {
-	InspectorControls,
-	store as blockEditorStore,
-} from '@wordpress/block-editor';
-import { Notice, PanelBody, ToggleControl } from '@wordpress/components';
+import { InspectorControls } from '@wordpress/block-editor';
+import { PanelBody, ToggleControl } from '@wordpress/components';
 
-import {
-	HTML_BLOCK,
-	NEWSLETTER_ONLY_ATTRIBUTE,
-	hasUnsupportedHtmlElements,
-} from '../utils/html-block';
+import { HTML_BLOCK, NEWSLETTER_ONLY_ATTRIBUTE } from '../utils/html-block';
+import { useShowNewsletterMarks } from '../hooks/use-newsletter-marks';
+import { useHasUnsupportedHtml } from '../hooks/use-unsupported-html-blocks';
 
 /**
  * Add the option to the Custom HTML block type.
@@ -50,42 +45,15 @@ const NEWSLETTER_ONLY_CLASS = 'beehiiv-newsletter-only';
 
 const withNewsletterOnlyHtml = createHigherOrderComponent( ( BlockEdit ) => {
 	return function BeehiivHtmlBlockEdit( props ) {
-		// Newer WordPress versions leave a saved Custom HTML block without a
-		// `content` attribute until it is edited. The saved markup is then only
-		// on the parsed block, so read it from there as a fallback.
-		const savedContent = useSelect(
-			( select ) =>
-				props.name === HTML_BLOCK
-					? select( blockEditorStore ).getBlock( props.clientId )
-							?.originalContent
-					: undefined,
-			[ props.name, props.clientId ]
-		);
-
 		if ( props.name !== HTML_BLOCK ) {
 			return <BlockEdit { ...props } />;
 		}
 
 		const { attributes, setAttributes } = props;
 		const isNewsletterOnly = !! attributes[ NEWSLETTER_ONLY_ATTRIBUTE ];
-		const hasUnsupported = hasUnsupportedHtmlElements(
-			attributes.content ?? savedContent
-		);
 
 		return (
 			<>
-				{ hasUnsupported && (
-					<Notice
-						status="warning"
-						isDismissible={ false }
-						className="beehiiv-html-unsupported-notice"
-					>
-						{ __(
-							'Script and iframe elements are not included in the newsletter.',
-							'beehiiv'
-						) }
-					</Notice>
-				) }
 				<BlockEdit { ...props } />
 				<InspectorControls>
 					<PanelBody title={ __( 'beehiiv', 'beehiiv' ) }>
@@ -114,22 +82,49 @@ const withNewsletterOnlyHtml = createHigherOrderComponent( ( BlockEdit ) => {
  * Add a class to the block wrapper when the option is on. The stylesheet draws the
  * "Newsletter only" label from it, so no extra element is rendered.
  */
+const UNSUPPORTED_HTML_CLASS = 'beehiiv-unsupported-html-block';
+
 const withNewsletterOnlyClass = createHigherOrderComponent(
 	( BlockListBlock ) => {
 		return function BeehiivHtmlBlockListBlock( props ) {
-			if (
-				props.name !== HTML_BLOCK ||
-				! props.attributes?.[ NEWSLETTER_ONLY_ATTRIBUTE ]
-			) {
+			const showMarks = useShowNewsletterMarks();
+			const hasUnsupported = useHasUnsupportedHtml( props.clientId );
+
+			if ( props.name !== HTML_BLOCK ) {
 				return <BlockListBlock { ...props } />;
 			}
 
+			const isNewsletterOnly =
+				!! props.attributes?.[ NEWSLETTER_ONLY_ATTRIBUTE ];
+			const markUnsupported = showMarks && hasUnsupported;
+
+			if ( ! isNewsletterOnly && ! markUnsupported ) {
+				return <BlockListBlock { ...props } />;
+			}
+
+			// Like the omitted-block mark, this adds a class and a tooltip to the
+			// block's own wrapper instead of wrapping the block in another element.
 			return (
 				<BlockListBlock
 					{ ...props }
-					className={ [ props.className, NEWSLETTER_ONLY_CLASS ]
+					className={ [
+						props.className,
+						isNewsletterOnly && NEWSLETTER_ONLY_CLASS,
+						markUnsupported && UNSUPPORTED_HTML_CLASS,
+					]
 						.filter( Boolean )
 						.join( ' ' ) }
+					wrapperProps={
+						markUnsupported
+							? {
+									...props.wrapperProps,
+									title: __(
+										'Script and iframe elements are not included in the newsletter.',
+										'beehiiv'
+									),
+							  }
+							: props.wrapperProps
+					}
 				/>
 			);
 		};

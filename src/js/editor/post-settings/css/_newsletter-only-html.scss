@@ -13,3 +13,11 @@
 	padding: 2px 8px;
 }
 /* stylelint-enable selector-class-pattern */
+
+// A Custom HTML block that holds script or iframe elements. Marked like an omitted block.
+/* stylelint-disable selector-class-pattern -- block editor */
+.editor-styles-wrapper .beehiiv-unsupported-html-block {
+	border-radius: 2px;
+	box-shadow: -3px 0 0 0 #dba617;
+}
+/* stylelint-enable selector-class-pattern */

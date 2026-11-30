@@ -1,6 +1,10 @@
 const { test, expect } = require( '@playwright/test' );
 const { loginAsAdmin } = require( '../utils/auth' );
-const { openPostEditor, saveDraft } = require( '../utils/editor' );
+const {
+	openPostEditor,
+	openBeehiivSidebar,
+	saveDraft,
+} = require( '../utils/editor' );
 const {
 	wpCli,
 	wpCliSafe,
@@ -40,37 +44,10 @@ const TEMPLATE_ID = 'tpl_qa_e2e_html';
 const MOCK_CREATED_ID = 'post_qa_e2e_html_created';
 const IMG = 'https://example.com/qa-image.jpg';
 const OMITTED_NOTICE = '.beehiiv-post-settings-notice__omitted';
-const UNSUPPORTED_NOTICE = '.beehiiv-html-unsupported-notice';
+const UNSUPPORTED_NOTICE = '.beehiiv-post-settings-notice__unsupported-html';
+const UNSUPPORTED_MARK =
+	'[data-type="core/html"].beehiiv-unsupported-html-block';
 const NEWSLETTER_ONLY_BLOCK = '[data-type="core/html"].beehiiv-newsletter-only';
-
-/**
- * Returns, for each element matching `selector`, the position among the Custom
- * HTML blocks of the block it belongs to.
- *
- * The label and the notice render just before their block, as siblings of the
- * block element, not inside it. So each one belongs to the next Custom HTML
- * block after it.
- *
- * @param {import('@playwright/test').FrameLocator} canvas   Editor canvas.
- * @param {string}                                  selector CSS selector of the label or notice.
- * @return {Promise<number[]>} Block positions, in document order.
- */
-async function ownersOf( canvas, selector ) {
-	return canvas.locator( selector ).evaluateAll( ( elements ) =>
-		elements.map( ( element ) => {
-			const all = [
-				...element.ownerDocument.querySelectorAll(
-					'[data-type="core/html"]'
-				),
-			];
-			let next = element.nextElementSibling;
-			while ( next && next.dataset.type !== 'core/html' ) {
-				next = next.nextElementSibling;
-			}
-			return all.indexOf( next );
-		} )
-	);
-}
 
 /**
  * Positions, among the Custom HTML blocks, of the blocks that carry the
@@ -586,7 +563,42 @@ test.describe( 'US-002: keep unsupported elements out of the newsletter', () => 
 		expect( types( blocks ) ).toEqual( [ 'paragraph', 'paragraph' ] );
 	} );
 
-	test( 'AC-012: the editor shows a notice on a Custom HTML block holding a script or iframe, and none on a block without them', async ( {
+	test( 'AC-012: the beehiiv sidebar counts Custom HTML blocks that hold a script or iframe, including nested and saved ones, and shows nothing without them', async ( {
+		page,
+	} ) => {
+		seed();
+		const withElements = createPost( {
+			content:
+				html(
+					'<script>window.qa = 1;</script><p>QA_NOTICE_SCRIPT</p>'
+				) +
+				html( '<iframe src="https://example.com/embed"></iframe>' ) +
+				group( html( '<script>window.nested = 1;</script>' ) ) +
+				html( '<div>QA_NOTICE_PLAIN</div>' ),
+			send: true,
+		} );
+		await loginAsAdmin( page );
+		await openPostEditor( page, withElements );
+		await openBeehiivSidebar( page );
+		await expect( page.locator( UNSUPPORTED_NOTICE ) ).toContainText(
+			'3 Custom HTML blocks have script or iframe elements that will not be included in this newsletter.'
+		);
+		// The sidebar holds one message for them, drawn like the omitted-block one.
+		await expect( page.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 1 );
+
+		const withoutElements = createPost( {
+			content: html( '<div>QA_NOTICE_PLAIN</div>' ),
+			send: true,
+		} );
+		await openPostEditor( page, withoutElements );
+		await openBeehiivSidebar( page );
+		await expect(
+			page.locator( '.beehiiv-post-settings-content' )
+		).toBeVisible();
+		await expect( page.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 0 );
+	} );
+
+	test( 'AC-023: a Custom HTML block with a script or iframe is marked on the canvas with a tooltip, and a block without them is not', async ( {
 		page,
 	} ) => {
 		seed();
@@ -597,23 +609,33 @@ test.describe( 'US-002: keep unsupported elements out of the newsletter', () => 
 				) +
 				html( '<iframe src="https://example.com/embed"></iframe>' ) +
 				html( '<div>QA_NOTICE_PLAIN</div>' ),
+			send: true,
 		} );
 		await loginAsAdmin( page );
 		await openPostEditor( page, id );
 		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
-		const blocks = canvas.locator( '[data-type="core/html"]' );
-		await expect( blocks ).toHaveCount( 3 );
-
-		const message =
-			'Script and iframe elements are not included in the newsletter.';
-		await expect( canvas.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 2 );
+		await expect( canvas.locator( '[data-type="core/html"]' ) ).toHaveCount(
+			3
+		);
+		// The marks only show while the beehiiv sidebar is open.
+		await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 0 );
+		await openBeehiivSidebar( page );
+		await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 2 );
 		await expect(
-			canvas.locator( UNSUPPORTED_NOTICE ).first()
-		).toContainText( message );
+			canvas.locator( UNSUPPORTED_MARK ).first()
+		).toHaveAttribute(
+			'title',
+			'Script and iframe elements are not included in the newsletter.'
+		);
 		// Blocks 1 and 2 hold a script and an iframe. Block 3 holds neither.
-		expect( await ownersOf( canvas, UNSUPPORTED_NOTICE ) ).toEqual( [
-			0, 1,
-		] );
+		const marked = await canvas
+			.locator( '[data-type="core/html"]' )
+			.evaluateAll( ( blocks ) =>
+				blocks.map( ( block ) =>
+					block.classList.contains( 'beehiiv-unsupported-html-block' )
+				)
+			);
+		expect( marked ).toEqual( [ true, true, false ] );
 	} );
 } );
 
@@ -899,7 +921,7 @@ test.describe( 'US-004: verify the full flow on a test post', () => {
 			p( 'QA22_PARAGRAPH_TWO' ) +
 			html( hiddenSource, { only: true } );
 
-		const { id, link, blocks } = await publish( page, content );
+		const { link, blocks } = await publish( page, content );
 
 		// Front end and feed: first block present, second absent.
 		const front = await ( await page.request.get( link ) ).text();
@@ -926,8 +948,12 @@ test.describe( 'US-004: verify the full flow on a test post', () => {
 			hiddenSent,
 		] );
 
-		// Editor: label and script notice on the second block only.
-		await openPostEditor( page, id );
+		// Editor, before the post is sent: label on the second block only, script
+		// notice in the sidebar. A sent newsletter no longer changes, so the
+		// sidebar marks only show for a post that is still waiting to be sent.
+		const pending = createPost( { content, send: true } );
+		await openPostEditor( page, pending );
+		await openBeehiivSidebar( page );
 		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
 		const editorBlocks = canvas.locator( '[data-type="core/html"]' );
 		await expect( editorBlocks ).toHaveCount( 2 );
@@ -937,9 +963,11 @@ test.describe( 'US-004: verify the full flow on a test post', () => {
 		expect(
 			await labelText( canvas.locator( NEWSLETTER_ONLY_BLOCK ) )
 		).toBe( 'Newsletter only' );
-		await expect( canvas.locator( UNSUPPORTED_NOTICE ) ).toBeVisible();
-		// The label and the notice belong to the second block only.
+		await expect( page.locator( UNSUPPORTED_NOTICE ) ).toContainText(
+			'1 Custom HTML block has script or iframe elements that will not be included in this newsletter.'
+		);
+		// The label and the mark belong to the second block only.
 		expect( await labelledBlocks( canvas ) ).toEqual( [ 1 ] );
-		expect( await ownersOf( canvas, UNSUPPORTED_NOTICE ) ).toEqual( [ 1 ] );
+		await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 1 );
 	} );
 } );
