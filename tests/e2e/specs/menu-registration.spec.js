@@ -9,7 +9,7 @@ const { wpCli, wpCliSafe, ensurePluginActive } = require( '../utils/wp-cli' );
  * this shared wp-env tests environment):
  * - Editor: can publish posts, no `manage_options`.
  * - Author: can publish posts, no `manage_options`.
- * - Contributor: cannot publish posts.
+ * - Contributor: can write posts but cannot publish them.
  */
 const USERS = {
 	editor: { name: 'qa_e2e_menu_editor', role: 'editor' },
@@ -128,10 +128,14 @@ test.describe( 'Admin menu registration', () => {
 		}
 	} );
 
-	test( 'AC-005: users who can publish posts see a Newsletters entry under the beehiiv menu', async ( {
+	test( 'AC-005: users who can write posts, including contributors, see a Newsletters entry under the beehiiv menu', async ( {
 		browser,
 	} ) => {
-		for ( const { name } of [ USERS.editor, USERS.author ] ) {
+		for ( const { name } of [
+			USERS.editor,
+			USERS.author,
+			USERS.contributor,
+		] ) {
 			const context = await browser.newContext();
 			const userPage = await context.newPage();
 			await loginAs( userPage, name, PASSWORD );
