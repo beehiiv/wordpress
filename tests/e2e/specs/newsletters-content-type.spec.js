@@ -744,7 +744,11 @@ test.describe( 'US-004: reach Newsletters without administrator access', () => {
 		expect( adminRes.status() ).toBe( 200 );
 		await expect( page.locator( 'h1' ) ).toHaveText( 'beehiiv Settings' );
 
-		for ( const user of [ USERS.editor, USERS.author ] ) {
+		for ( const user of [
+			USERS.editor,
+			USERS.author,
+			USERS.contributor,
+		] ) {
 			const context = await browser.newContext();
 			const userPage = await context.newPage();
 			await loginAs( userPage, user.name, PASSWORD );
