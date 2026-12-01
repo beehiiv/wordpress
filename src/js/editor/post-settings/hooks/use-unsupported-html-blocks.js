@@ -7,11 +7,32 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { HTML_BLOCK, hasUnsupportedHtmlElements } from '../utils/html-block';
 
 /**
- * Whether a Custom HTML block holds a script or iframe element.
+ * The HTML a Custom HTML block currently holds.
  *
- * Newer WordPress versions leave a saved Custom HTML block without a `content`
- * attribute until it is edited. The saved markup is then only on the parsed
- * block, so read it from there as a fallback.
+ * Newer WordPress versions leave the `content` attribute unset. A saved block
+ * keeps its markup only on the parsed block, and an edited block keeps its new
+ * markup in the block's inner content while `originalContent` stays as loaded.
+ * Read the attribute first, then the inner content, then the loaded markup.
+ *
+ * @param {import('@wordpress/blocks').WPBlock} block Custom HTML block.
+ * @return {string|undefined} Current block HTML.
+ */
+function getHtmlBlockSource( block ) {
+	if ( typeof block.attributes?.content === 'string' ) {
+		return block.attributes.content;
+	}
+
+	if ( Array.isArray( block.innerContent ) ) {
+		return block.innerContent
+			.filter( ( part ) => typeof part === 'string' )
+			.join( '' );
+	}
+
+	return block.originalContent;
+}
+
+/**
+ * Whether a Custom HTML block holds a script or iframe element.
  *
  * @param {import('@wordpress/blocks').WPBlock} block Block to check.
  * @return {boolean} True when the block is Custom HTML with such an element.
@@ -19,9 +40,7 @@ import { HTML_BLOCK, hasUnsupportedHtmlElements } from '../utils/html-block';
 export function hasUnsupportedHtml( block ) {
 	return (
 		block.name === HTML_BLOCK &&
-		hasUnsupportedHtmlElements(
-			block.attributes?.content ?? block.originalContent
-		)
+		hasUnsupportedHtmlElements( getHtmlBlockSource( block ) )
 	);
 }
 

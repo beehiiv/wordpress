@@ -87,6 +87,40 @@ async function labelText( block ) {
 	return content.replace( /^["']|["']$/g, '' );
 }
 
+/**
+ * Edits a Custom HTML block the way a publisher does. Select it, then replace
+ * the HTML. Newer WordPress versions edit the code in an "Edit code" dialog
+ * that applies on Update. Older ones use a code field inside the block.
+ *
+ * @param {import('@playwright/test').Page}         page   Editor page.
+ * @param {import('@playwright/test').FrameLocator} canvas Editor canvas.
+ * @param {number}                                  index  Position among the Custom HTML blocks.
+ * @param {string}                                  source New HTML.
+ */
+async function editHtmlBlock( page, canvas, index, source ) {
+	await canvas
+		.locator( '[data-type="core/html"]' )
+		.nth( index )
+		.click( { position: { x: 5, y: 5 } } );
+	const dialogButton = page
+		.getByRole( 'button', { name: 'Edit code' } )
+		.first();
+	const inlineField = canvas.locator( '[data-type="core/html"] textarea' );
+	await Promise.race( [
+		dialogButton.waitFor( { state: 'visible' } ),
+		inlineField.first().waitFor( { state: 'visible' } ),
+	] ).catch( () => {} );
+	if ( await dialogButton.isVisible() ) {
+		await dialogButton.click();
+		const dialog = page.getByRole( 'dialog' );
+		await dialog.getByRole( 'textbox', { name: 'HTML' } ).fill( source );
+		await dialog.getByRole( 'button', { name: 'Update' } ).click();
+		await expect( dialog ).toHaveCount( 0 );
+		return;
+	}
+	await inlineField.fill( source );
+}
+
 const createdPosts = [];
 
 const b64 = ( value ) =>
@@ -970,4 +1004,59 @@ test.describe( 'US-004: verify the full flow on a test post', () => {
 		expect( await labelledBlocks( canvas ) ).toEqual( [ 1 ] );
 		await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 1 );
 	} );
+	for ( const [ label, wrap ] of [
+		[ 'at the top level', ( inner ) => inner ],
+		[ 'inside a Group', group ],
+		[ 'inside Columns', ( inner ) => columns( [ col( inner ) ] ) ],
+		[ 'inside Media & Text', mediaText ],
+	] ) {
+		test( `AC-012 and AC-023: the sidebar count and the canvas mark follow the block content while editing, ${ label }, with no save or reload`, async ( {
+			page,
+		} ) => {
+			seed();
+			const id = createPost( {
+				content: wrap( html( '<div>QA_LIVE_PLAIN</div>' ) ),
+				send: true,
+			} );
+			await loginAsAdmin( page );
+			await openPostEditor( page, id );
+			await openBeehiivSidebar( page );
+			const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+			await expect( page.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 0 );
+			await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 0 );
+
+			// Adding a script raises the count and marks the block.
+			await editHtmlBlock(
+				page,
+				canvas,
+				0,
+				'<div>QA_LIVE_PLAIN</div><script>window.live = 1;</script>'
+			);
+			await expect( page.locator( UNSUPPORTED_NOTICE ) ).toContainText(
+				'1 Custom HTML block has script or iframe elements that will not be included in this newsletter.'
+			);
+			await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 1 );
+
+			// Removing it lowers the count and clears the mark.
+			await editHtmlBlock( page, canvas, 0, '<div>QA_LIVE_PLAIN</div>' );
+			await expect( page.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 0 );
+			await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 0 );
+
+			// Saving the draft changes nothing about the warning either way.
+			await editHtmlBlock(
+				page,
+				canvas,
+				0,
+				'<iframe src="https://example.com/embed"></iframe>'
+			);
+			await saveDraft( page );
+			await expect( page.locator( UNSUPPORTED_NOTICE ) ).toContainText(
+				'1 Custom HTML block has'
+			);
+			await editHtmlBlock( page, canvas, 0, '<div>QA_LIVE_PLAIN</div>' );
+			await saveDraft( page );
+			await expect( page.locator( UNSUPPORTED_NOTICE ) ).toHaveCount( 0 );
+			await expect( canvas.locator( UNSUPPORTED_MARK ) ).toHaveCount( 0 );
+		} );
+	}
 } );

@@ -117,6 +117,31 @@ test.afterAll( () => {
 	fs.rmSync( STATE, { force: true } );
 } );
 
+/**
+ * Edits a Custom HTML block through the "Edit code" dialog, the way a
+ * publisher does, and returns the HTML the block held before the edit.
+ *
+ * @param {import('@playwright/test').Page}         page      Editor page.
+ * @param {import('@playwright/test').FrameLocator} canvas    Editor canvas.
+ * @param {number}                                  index     Position among the Custom HTML blocks.
+ * @param {(current: string) => string}             transform New HTML from the current HTML.
+ * @return {Promise<string>} The HTML before the edit.
+ */
+async function editHtml( page, canvas, index, transform ) {
+	await glideClick(
+		page,
+		canvas.locator( '[data-type="core/html"]' ).nth( index )
+	);
+	await page.getByRole( 'button', { name: 'Edit code' } ).first().click();
+	const dialog = page.getByRole( 'dialog' );
+	const field = dialog.getByRole( 'textbox', { name: 'HTML' } );
+	const current = await field.inputValue();
+	await field.fill( transform( current ) );
+	await dialog.getByRole( 'button', { name: 'Update' } ).click();
+	await expect( dialog ).toHaveCount( 0 );
+	return current;
+}
+
 test( 'Custom HTML to beehiiv: full walkthrough', async ( { page } ) => {
 	await installOverlay( page );
 	const id = createPost();
@@ -220,6 +245,34 @@ test( 'Custom HTML to beehiiv: full walkthrough', async ( { page } ) => {
 		page,
 		'The block is marked on the canvas the same way as an omitted block. Only the block with the script is marked (AC-023)',
 		5000
+	);
+
+	// The warning follows the content while editing, with no save or reload.
+	const original = await editHtml(
+		page,
+		canvas,
+		0,
+		( current ) =>
+			`${ current }<iframe src="https://example.com/embed"></iframe>`
+	);
+	await expect( notice ).toContainText(
+		'2 Custom HTML blocks have script or iframe elements that will not be included in this newsletter.'
+	);
+	await expect( marked ).toHaveCount( 2 );
+	await caption(
+		page,
+		'An iframe is added to the first block. The count goes to two and the block is marked at once, with no save and no reload (AC-012, AC-023)',
+		5500
+	);
+	await editHtml( page, canvas, 0, () => original );
+	await expect( notice ).toContainText(
+		'1 Custom HTML block has script or iframe elements'
+	);
+	await expect( marked ).toHaveCount( 1 );
+	await caption(
+		page,
+		'The iframe is removed again. The count goes back to one and the mark leaves the block, still with no save and no reload (AC-012, AC-023)',
+		5500
 	);
 
 	// 3. Publish and look at the site and the feed -------------------------
