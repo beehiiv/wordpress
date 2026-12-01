@@ -64,8 +64,23 @@ class PostRoundupTest extends WP_UnitTestCase {
 				'post_template_id' => 'tpl_default',
 			)
 		);
-		Cache::set_publications( array( array( 'id' => 'pub_default', 'name' => 'Default' ) ) );
-		Cache::set_post_templates( 'pub_default', array( array( 'id' => 'tpl_default', 'name' => 'Default' ) ) );
+		Cache::set_publications(
+			array(
+				array(
+					'id'   => 'pub_default',
+					'name' => 'Default',
+				),
+			)
+		);
+		Cache::set_post_templates(
+			'pub_default',
+			array(
+				array(
+					'id'   => 'tpl_default',
+					'name' => 'Default',
+				),
+			)
+		);
 	}
 
 	public function tear_down(): void {
@@ -674,7 +689,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$mid = $this->create_article( 'Frozen two', 2 );
 		$new = $this->create_article( 'Frozen three', 1 );
 
-		$newsletter = $this->create_newsletter( $this->roundup( array( 'uid' => 'abc', 'count' => 2 ) ) );
+		$newsletter = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'uid'   => 'abc',
+					'count' => 2,
+				)
+			)
+		);
 
 		// Before sending: live, nothing stored.
 		$this->assertSame( '', get_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, true ) );
@@ -728,7 +750,15 @@ class PostRoundupTest extends WP_UnitTestCase {
 	 */
 	public function test_before_send_the_list_is_live(): void {
 		$this->create_article( 'First', 2 );
-		$newsletter = $this->create_newsletter( $this->roundup( array( 'uid' => 'abc', 'count' => 1 ) ), array( 'post_status' => 'draft' ) );
+		$newsletter = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'uid'   => 'abc',
+					'count' => 1,
+				)
+			),
+			array( 'post_status' => 'draft' )
+		);
 
 		$this->assertStringContainsString( 'First', wp_json_encode( $this->convert( $newsletter ) ) );
 
@@ -746,7 +776,17 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->create_article( 'Story 2', 2 );
 
 		$newsletter = $this->create_newsletter(
-			$this->roundup( array( 'uid' => 'one', 'count' => 1 ) ) . $this->roundup( array( 'uid' => 'two', 'count' => 2 ) )
+			$this->roundup(
+				array(
+					'uid'   => 'one',
+					'count' => 1,
+				)
+			) . $this->roundup(
+				array(
+					'uid'   => 'two',
+					'count' => 2,
+				)
+			)
 		);
 		PostRoundupSnapshot::freeze( get_post( $newsletter ) );
 		$stored = get_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, true );
@@ -756,7 +796,17 @@ class PostRoundupTest extends WP_UnitTestCase {
 		wp_update_post(
 			array(
 				'ID'           => $newsletter,
-				'post_content' => $this->roundup( array( 'uid' => 'one', 'count' => 1 ) ) . $this->roundup( array( 'uid' => 'two', 'count' => 3 ) ),
+				'post_content' => $this->roundup(
+					array(
+						'uid'   => 'one',
+						'count' => 1,
+					)
+				) . $this->roundup(
+					array(
+						'uid'   => 'two',
+						'count' => 3,
+					)
+				),
 			)
 		);
 		PostRoundupSnapshot::freeze( get_post( $newsletter ) );
@@ -771,13 +821,27 @@ class PostRoundupTest extends WP_UnitTestCase {
 	 */
 	public function test_snapshot_skips_manual_roundups_and_clears_when_none_remain(): void {
 		$article = $this->create_article( 'Story', 1 );
-		$content = $this->roundup( array( 'mode' => 'manual', 'posts' => array( array( 'id' => $article ) ) ) );
+		$content = $this->roundup(
+			array(
+				'mode'  => 'manual',
+				'posts' => array( array( 'id' => $article ) ),
+			)
+		);
 
 		$newsletter = $this->create_newsletter( $content );
 		PostRoundupSnapshot::freeze( get_post( $newsletter ) );
 		$this->assertSame( '', get_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, true ) );
 
-		update_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, array( 'x' => array( 'count' => 1, 'ids' => array( 1 ) ) ) );
+		update_post_meta(
+			$newsletter,
+			Meta::ROUNDUP_SNAPSHOT,
+			array(
+				'x' => array(
+					'count' => 1,
+					'ids'   => array( 1 ),
+				),
+			)
+		);
 		PostRoundupSnapshot::freeze( get_post( $newsletter ) );
 		$this->assertSame( '', get_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, true ) );
 	}
@@ -789,7 +853,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$keep = $this->create_article( 'Stays', 1 );
 		$gone = $this->create_article( 'Leaves', 2 );
 
-		$newsletter = $this->create_newsletter( $this->roundup( array( 'uid' => 'abc', 'count' => 2 ) ) );
+		$newsletter = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'uid'   => 'abc',
+					'count' => 2,
+				)
+			)
+		);
 		PostRoundupSnapshot::freeze( get_post( $newsletter ) );
 		wp_trash_post( $gone );
 
@@ -801,7 +872,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 	 */
 	public function test_failed_send_does_not_keep_the_freeze(): void {
 		$this->create_article( 'Story', 1 );
-		$newsletter = $this->create_newsletter( $this->roundup( array( 'uid' => 'abc', 'count' => 1 ) ) );
+		$newsletter = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'uid'   => 'abc',
+					'count' => 1,
+				)
+			)
+		);
 
 		add_filter(
 			'pre_http_request',
@@ -836,7 +914,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 	 */
 	public function test_cancelling_a_scheduled_newsletter_clears_the_freeze(): void {
 		$this->create_article( 'Story', 1 );
-		$newsletter = $this->create_newsletter( $this->roundup( array( 'uid' => 'abc', 'count' => 1 ) ) );
+		$newsletter = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'uid'   => 'abc',
+					'count' => 1,
+				)
+			)
+		);
 
 		Sender::send( $newsletter );
 		$this->assertNotEmpty( get_post_meta( $newsletter, Meta::ROUNDUP_SNAPSHOT, true ) );
@@ -926,7 +1011,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$blocks = $this->convert(
 			$this->create_newsletter(
-				$this->paragraph( 'Intro' ) . $this->roundup( array( 'count' => 2, 'display' => $display ) )
+				$this->paragraph( 'Intro' ) . $this->roundup(
+					array(
+						'count'   => 2,
+						'display' => $display,
+					)
+				)
 			)
 		);
 
@@ -950,7 +1040,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 		);
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 2, 'overrides' => $overrides ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'     => 2,
+						'overrides' => $overrides,
+					)
+				)
+			)
 		);
 
 		$this->assertSame( 'A better headline', $blocks[0]['formattedText'][0]['text'] ?? wp_json_encode( $blocks[0] ) );
@@ -985,7 +1082,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 		);
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 1, 'overrides' => $overrides ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'     => 1,
+						'overrides' => $overrides,
+					)
+				)
+			)
 		);
 
 		$this->assertStringContainsString( 'Alpha story', wp_json_encode( $blocks[0] ) );
@@ -1038,7 +1142,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$blocks = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ) ) )
+				$this->roundup(
+					array(
+						'count'     => 1,
+						'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ),
+					)
+				)
 			)
 		);
 		$this->assertStringContainsString( 'chosen.jpg', $blocks[0]['imageUrl'] );
@@ -1049,7 +1158,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$not_image = $this->create_article( 'Not an image', 5 );
 		$blocks    = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'overrides' => array( (string) $one => array( 'imageId' => $not_image ) ) ) )
+				$this->roundup(
+					array(
+						'count'     => 1,
+						'overrides' => array( (string) $one => array( 'imageId' => $not_image ) ),
+					)
+				)
 			)
 		);
 		$this->assertStringContainsString( 'alpha.jpg', $blocks[0]['imageUrl'] );
@@ -1058,7 +1172,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 		wp_delete_attachment( $chosen, true );
 		$blocks = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ) ) )
+				$this->roundup(
+					array(
+						'count'     => 1,
+						'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ),
+					)
+				)
 			)
 		);
 		$this->assertStringContainsString( 'alpha.jpg', $blocks[0]['imageUrl'] );
@@ -1078,7 +1197,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$blocks = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ) ) )
+				$this->roundup(
+					array(
+						'count'     => 1,
+						'overrides' => array( (string) $one => array( 'imageId' => $chosen ) ),
+					)
+				)
 			)
 		);
 
@@ -1141,7 +1265,15 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->add_featured_image( $one, 'alpha.jpg' );
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 1, 'layout' => 'full', 'imagePlacement' => 'right' ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'          => 1,
+						'layout'         => 'full',
+						'imagePlacement' => 'right',
+					)
+				)
+			)
 		);
 
 		$this->assertSame( array( 'image', 'paragraph', 'paragraph', 'button' ), $this->types( $blocks ) );
@@ -1164,7 +1296,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 			foreach ( array( 'left', 'right' ) as $placement ) {
 				$blocks = $this->convert(
 					$this->create_newsletter(
-						$this->roundup( array( 'count' => 1, 'layout' => $layout, 'imagePlacement' => $placement ) )
+						$this->roundup(
+							array(
+								'count'          => 1,
+								'layout'         => $layout,
+								'imagePlacement' => $placement,
+							)
+						)
 					)
 				);
 
@@ -1200,7 +1338,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->add_featured_image( $one, 'alpha.jpg' );
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 2, 'layout' => '30-70' ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'  => 2,
+						'layout' => '30-70',
+					)
+				)
+			)
 		);
 
 		$this->assertSame(
@@ -1219,7 +1364,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$without_image = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'layout' => '50-50', 'display' => array( 'image' => false ) ) )
+				$this->roundup(
+					array(
+						'count'   => 1,
+						'layout'  => '50-50',
+						'display' => array( 'image' => false ),
+					)
+				)
 			)
 		);
 		$this->assertSame( array( 'paragraph', 'paragraph', 'button' ), $this->types( $without_image ) );
@@ -1243,7 +1394,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$no_button = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'layout' => '70-30', 'display' => array( 'button' => false ) ) )
+				$this->roundup(
+					array(
+						'count'   => 1,
+						'layout'  => '70-30',
+						'display' => array( 'button' => false ),
+					)
+				)
 			)
 		);
 		$this->assertSame( array( 'columns' ), $this->types( $no_button ) );
@@ -1261,7 +1418,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->add_featured_image( $one, 'alpha.jpg' );
 
 		$columns = '<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column">'
-			. $this->roundup( array( 'count' => 1, 'layout' => '30-70', 'uid' => 'inside' ) )
+			. $this->roundup(
+				array(
+					'count'  => 1,
+					'layout' => '30-70',
+					'uid'    => 'inside',
+				)
+			)
 			. '</div><!-- /wp:column --><!-- wp:column --><div class="wp-block-column">'
 			. $this->paragraph( 'Beside' ) . '</div><!-- /wp:column --></div><!-- /wp:columns -->';
 
@@ -1284,7 +1447,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->create_article( 'Beta story', 2 );
 
 		$columns = '<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column">'
-			. $this->roundup( array( 'count' => 2, 'uid' => 'twocards' ) )
+			. $this->roundup(
+				array(
+					'count' => 2,
+					'uid'   => 'twocards',
+				)
+			)
 			. '</div><!-- /wp:column --></div><!-- /wp:columns -->';
 
 		$blocks = $this->convert( $this->create_newsletter( $columns ) );
@@ -1317,7 +1485,6 @@ class PostRoundupTest extends WP_UnitTestCase {
 			array( 'paragraph', 'paragraph', 'paragraph', 'button', 'paragraph', 'paragraph', 'button', 'content_break', 'paragraph' ),
 			$types
 		);
-
 	}
 
 	/**
@@ -1328,7 +1495,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->add_featured_image( $one, 'alpha.jpg' );
 
 		$group = '<!-- wp:group --><div class="wp-block-group">'
-			. $this->roundup( array( 'count' => 1, 'uid' => 'ingroup' ) )
+			. $this->roundup(
+				array(
+					'count' => 1,
+					'uid'   => 'ingroup',
+				)
+			)
 			. '</div><!-- /wp:group -->';
 
 		$blocks = BlockConverter::convert_supported_blocks( get_post( $this->create_newsletter( $group ) ), true );
@@ -1347,7 +1519,12 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$old = $this->create_article( 'Old story', 2 );
 
 		$columns = '<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column">'
-			. $this->roundup( array( 'count' => 1, 'uid' => 'frozen1' ) )
+			. $this->roundup(
+				array(
+					'count' => 1,
+					'uid'   => 'frozen1',
+				)
+			)
 			. '</div><!-- /wp:column --></div><!-- /wp:columns -->';
 		$post    = get_post( $this->create_newsletter( $columns ) );
 
@@ -1394,7 +1571,15 @@ class PostRoundupTest extends WP_UnitTestCase {
 		}
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 5, 'columns' => 2, 'uid' => 'cols2' ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'   => 5,
+						'columns' => 2,
+						'uid'     => 'cols2',
+					)
+				)
+			)
 		);
 
 		// Rows of 2, 2 and a last row with one card at full width.
@@ -1425,7 +1610,15 @@ class PostRoundupTest extends WP_UnitTestCase {
 		}
 
 		$blocks = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 5, 'columns' => 3, 'uid' => 'cols3' ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'   => 5,
+						'columns' => 3,
+						'uid'     => 'cols3',
+					)
+				)
+			)
 		);
 
 		$this->assertSame( array( 'columns', 'columns' ), $this->types( $blocks ) );
@@ -1444,7 +1637,14 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$blocks = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 2, 'columns' => 2, 'layout' => '30-70', 'imagePlacement' => 'right' ) )
+				$this->roundup(
+					array(
+						'count'          => 2,
+						'columns'        => 2,
+						'layout'         => '30-70',
+						'imagePlacement' => 'right',
+					)
+				)
 			)
 		);
 
@@ -1468,7 +1668,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->create_article( 'Beta story', 2 );
 
 		$columns = '<!-- wp:columns --><div class="wp-block-columns"><!-- wp:column --><div class="wp-block-column">'
-			. $this->roundup( array( 'count' => 2, 'columns' => 3, 'uid' => 'insidecol' ) )
+			. $this->roundup(
+				array(
+					'count'   => 2,
+					'columns' => 3,
+					'uid'     => 'insidecol',
+				)
+			)
 			. '</div><!-- /wp:column --></div><!-- /wp:columns -->';
 
 		$blocks = $this->convert( $this->create_newsletter( $columns ) );
@@ -1503,14 +1709,42 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$date = get_the_date( '', $one );
 
 		$cases = array(
-			array( array( 'author' => true, 'date' => true ), 'By Jane Writer · ' . $date ),
-			array( array( 'author' => true, 'date' => false ), 'By Jane Writer' ),
-			array( array( 'author' => false, 'date' => true ), $date ),
+			array(
+				array(
+					'author' => true,
+					'date'   => true,
+				),
+				'By Jane Writer · ' . $date,
+
+			),
+			array(
+				array(
+					'author' => true,
+					'date'   => false,
+				),
+				'By Jane Writer',
+
+			),
+			array(
+				array(
+					'author' => false,
+					'date'   => true,
+				),
+				$date,
+
+			),
 		);
 
 		foreach ( $cases as list( $flags, $expected ) ) {
 			$blocks = $this->convert(
-				$this->create_newsletter( $this->roundup( array( 'count' => 1, 'display' => $flags ) ) )
+				$this->create_newsletter(
+					$this->roundup(
+						array(
+							'count'   => 1,
+							'display' => $flags,
+						)
+					)
+				)
 			);
 
 			$this->assertSame( array( 'paragraph', 'paragraph', 'paragraph', 'button' ), $this->types( $blocks ) );
@@ -1532,8 +1766,16 @@ class PostRoundupTest extends WP_UnitTestCase {
 				$this->roundup(
 					array(
 						'count'     => 1,
-						'display'   => array( 'author' => true, 'date' => true ),
-						'overrides' => array( (string) $one => array( 'author' => 'The Editors', 'date' => 'This week' ) ),
+						'display'   => array(
+							'author' => true,
+							'date'   => true,
+						),
+						'overrides' => array(
+							(string) $one => array(
+								'author' => 'The Editors',
+								'date'   => 'This week',
+							),
+						),
 					)
 				)
 			)
@@ -1653,17 +1895,330 @@ class PostRoundupTest extends WP_UnitTestCase {
 
 		$hidden = $this->convert(
 			$this->create_newsletter(
-				$this->roundup( array( 'count' => 1, 'ctaStyle' => 'link', 'display' => array( 'button' => false ) ) )
+				$this->roundup(
+					array(
+						'count'    => 1,
+						'ctaStyle' => 'link',
+						'display'  => array( 'button' => false ),
+					)
+				)
 			)
 		);
 		$this->assertSame( array( 'paragraph', 'paragraph' ), $this->types( $hidden ) );
 
 		$row = $this->convert(
-			$this->create_newsletter( $this->roundup( array( 'count' => 2, 'columns' => 2, 'ctaStyle' => 'link' ) ) )
+			$this->create_newsletter(
+				$this->roundup(
+					array(
+						'count'    => 2,
+						'columns'  => 2,
+						'ctaStyle' => 'link',
+					)
+				)
+			)
 		);
 		$this->assertSame( array( 'columns' ), $this->types( $row ) );
 		foreach ( $row[0]['columns'] as $column ) {
 			$this->assertSame( array( 'paragraph', 'paragraph', 'paragraph' ), array_column( $column['blocks'], 'type' ) );
 		}
+	}
+
+	/* ------------------------------------------ AC-014, AC-015 and AC-003 round 2 changes. */
+
+	/**
+	 * A scheduled post that has not published yet.
+	 *
+	 * @param string $title Title.
+	 * @return int
+	 */
+	private function create_scheduled( string $title ): int {
+		return $this->create_article(
+			$title,
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ),
+			)
+		);
+	}
+
+	/**
+	 * Category and tag IDs are cleaned: whole positive numbers, unique, sorted.
+	 */
+	public function test_terms_are_cleaned_to_unique_positive_ids(): void {
+		$this->assertSame( array(), PostRoundup::terms( array(), 'categories' ) );
+		$this->assertSame( array( 2, 5, 9 ), PostRoundup::terms( array( 'categories' => array( '9', 5, 5, 0, -3, 'x', 2 ) ), 'categories' ) );
+		$this->assertSame( array(), PostRoundup::terms( array( 'tags' => 'many' ), 'tags' ) );
+	}
+
+	/**
+	 * AC-014: a chosen category limits the latest posts; with none chosen every category shows.
+	 */
+	public function test_latest_posts_can_be_limited_to_a_category(): void {
+		$news   = self::factory()->category->create( array( 'name' => 'News' ) );
+		$travel = self::factory()->category->create( array( 'name' => 'Travel' ) );
+		$a      = $this->create_article( 'News one', 1, array( 'post_category' => array( $news ) ) );
+		$b      = $this->create_article( 'Travel one', 2, array( 'post_category' => array( $travel ) ) );
+		$c      = $this->create_article( 'News two', 3, array( 'post_category' => array( $news ) ) );
+
+		$this->assertSame( array( $a, $c ), PostRoundup::latest_ids( 10, 0, array( $news ) ) );
+		$this->assertSame( array( $b ), PostRoundup::latest_ids( 10, 0, array( $travel ) ) );
+		$this->assertSame( array( $a, $b, $c ), PostRoundup::latest_ids( 10, 0 ) );
+		$this->assertSame( array( $a ), PostRoundup::latest_ids( 1, 0, array( $news ) ), 'The post count still applies.' );
+		$this->assertSame( array(), PostRoundup::latest_ids( 10, 0, array( 999999 ) ), 'An unknown category lists nothing.' );
+	}
+
+	/**
+	 * AC-014: a chosen tag limits the latest posts. Choosing both lists posts in either.
+	 */
+	public function test_latest_posts_can_be_limited_to_a_tag_and_both_filters_match_either(): void {
+		$news = self::factory()->category->create( array( 'name' => 'News' ) );
+		$tag  = self::factory()->tag->create( array( 'name' => 'Deals' ) );
+		$a    = $this->create_article( 'In News', 1, array( 'post_category' => array( $news ) ) );
+		$b    = $this->create_article( 'Tagged', 2, array( 'tags_input' => array( $tag ) ) );
+		$c    = $this->create_article( 'Neither', 3 );
+
+		$this->assertSame( array( $b ), PostRoundup::latest_ids( 10, 0, array(), array( $tag ) ) );
+		$this->assertSame( array( $a, $b ), PostRoundup::latest_ids( 10, 0, array( $news ), array( $tag ) ) );
+		$this->assertNotContains( $c, PostRoundup::latest_ids( 10, 0, array( $news ), array( $tag ) ) );
+	}
+
+	/**
+	 * AC-014: drafts and the newsletter itself stay out of a filtered list.
+	 */
+	public function test_filtered_latest_posts_still_skip_unpublished_posts(): void {
+		$news = self::factory()->category->create( array( 'name' => 'News' ) );
+		$live = $this->create_article( 'Live', 1, array( 'post_category' => array( $news ) ) );
+		$this->create_article(
+			'Draft',
+			2,
+			array(
+				'post_category' => array( $news ),
+				'post_status'   => 'draft',
+			)
+		);
+		$this->create_scheduled( 'Scheduled' );
+
+		$this->assertSame( array( $live ), PostRoundup::latest_ids( 10, 0, array( $news ) ) );
+	}
+
+	/**
+	 * AC-014: the block's own settings reach the send, with the filter applied.
+	 */
+	public function test_send_uses_the_category_and_tag_filter(): void {
+		$news = self::factory()->category->create( array( 'name' => 'News' ) );
+		$this->create_article( 'News story', 1, array( 'post_category' => array( $news ) ) );
+		$this->create_article( 'Other story', 2 );
+
+		$json = wp_json_encode(
+			$this->convert(
+				$this->create_newsletter(
+					$this->roundup(
+						array(
+							'count'      => 5,
+							'categories' => array( $news ),
+						)
+					)
+				)
+			)
+		);
+
+		$this->assertStringContainsString( 'News story', $json );
+		$this->assertStringNotContainsString( 'Other story', $json );
+	}
+
+	/**
+	 * AC-006 with AC-014: a list frozen for one filter is not reused for another.
+	 */
+	public function test_frozen_list_is_refrozen_when_the_filter_changes(): void {
+		$news   = self::factory()->category->create( array( 'name' => 'News' ) );
+		$travel = self::factory()->category->create( array( 'name' => 'Travel' ) );
+		$a      = $this->create_article( 'News one', 2, array( 'post_category' => array( $news ) ) );
+		$b      = $this->create_article( 'Travel one', 1, array( 'post_category' => array( $travel ) ) );
+
+		$id   = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'count'      => 5,
+					'uid'        => 'filt',
+					'categories' => array( $news ),
+				)
+			)
+		);
+		$post = get_post( $id );
+		PostRoundupSnapshot::freeze( $post );
+
+		$this->assertSame( array( $a ), PostRoundupSnapshot::ids_for( $id, 'filt', 5, array( $news ) ) );
+		$this->assertNull( PostRoundupSnapshot::ids_for( $id, 'filt', 5, array( $travel ) ), 'A different category is stale.' );
+		$this->assertNull( PostRoundupSnapshot::ids_for( $id, 'filt', 5 ), 'No filter is stale too.' );
+
+		// A newer post in the same category does not change the frozen list.
+		$this->create_article( 'News two', 0, array( 'post_category' => array( $news ) ) );
+		$this->assertSame(
+			array( $a ),
+			PostRoundup::resolve_ids(
+				array(
+					'count'      => 5,
+					'categories' => array( $news ),
+				),
+				$id,
+				'filt'
+			)
+		);
+
+		// Freezing again with the new filter takes the new list.
+		wp_update_post(
+			array(
+				'ID'           => $id,
+				'post_content' => $this->roundup(
+					array(
+						'count'      => 5,
+						'uid'        => 'filt',
+						'categories' => array( $travel ),
+					)
+				),
+			)
+		);
+		PostRoundupSnapshot::freeze( get_post( $id ) );
+		$this->assertSame( array( $b ), PostRoundupSnapshot::ids_for( $id, 'filt', 5, array( $travel ) ) );
+	}
+
+	/**
+	 * A list frozen before the filter existed still matches a block with no filter.
+	 */
+	public function test_frozen_lists_from_before_the_filter_still_match_an_unfiltered_block(): void {
+		$a  = $this->create_article( 'One', 1 );
+		$id = $this->create_newsletter(
+			$this->roundup(
+				array(
+					'count' => 3,
+					'uid'   => 'legacy',
+				)
+			)
+		);
+		update_post_meta(
+			$id,
+			Meta::ROUNDUP_SNAPSHOT,
+			array(
+				'legacy' => array(
+					'count' => 3,
+					'ids'   => array( $a ),
+				),
+			)
+		);
+
+		$this->assertSame( array( $a ), PostRoundupSnapshot::ids_for( $id, 'legacy', 3 ) );
+	}
+
+	/**
+	 * AC-014: the preview endpoint applies the filter.
+	 */
+	public function test_preview_route_applies_the_category_filter(): void {
+		do_action( 'rest_api_init' );
+		PostRoundupController::register_routes();
+		$news = self::factory()->category->create( array( 'name' => 'News' ) );
+		$a    = $this->create_article( 'News one', 1, array( 'post_category' => array( $news ) ) );
+		$this->create_article( 'Other', 2 );
+		$post_id = $this->create_newsletter( $this->roundup() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$request = new WP_REST_Request( 'GET', '/beehiiv/v1/post-roundup' );
+		$request->set_query_params(
+			array(
+				'post_id'    => $post_id,
+				'mode'       => 'auto',
+				'count'      => 5,
+				'categories' => array( $news ),
+			)
+		);
+
+		$this->assertSame( array( $a ), array_column( rest_do_request( $request )->get_data(), 'id' ) );
+	}
+
+	/**
+	 * AC-015: the preview shows a scheduled pick, flagged, and the send skips it until it publishes.
+	 */
+	public function test_scheduled_picks_show_in_the_preview_and_are_skipped_at_send_until_published(): void {
+		do_action( 'rest_api_init' );
+		PostRoundupController::register_routes();
+		$live      = $this->create_article( 'Live story', 1 );
+		$scheduled = $this->create_scheduled( 'Scheduled story' );
+		$attrs     = array(
+			'mode'  => 'manual',
+			'posts' => array( array( 'id' => $scheduled ), array( 'id' => $live ) ),
+		);
+		$post_id   = $this->create_newsletter( $this->roundup( $attrs ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$request = new WP_REST_Request( 'GET', '/beehiiv/v1/post-roundup' );
+		$request->set_query_params(
+			array(
+				'post_id' => $post_id,
+				'mode'    => 'manual',
+				'ids'     => array( $scheduled, $live ),
+			)
+		);
+		$cards = rest_do_request( $request )->get_data();
+		$this->assertSame( array( $scheduled, $live ), array_column( $cards, 'id' ) );
+		$this->assertSame( array( true, false ), array_column( $cards, 'scheduled' ) );
+
+		// At send, the unpublished scheduled post is skipped.
+		$json = wp_json_encode( $this->convert( $post_id ) );
+		$this->assertStringContainsString( 'Live story', $json );
+		$this->assertStringNotContainsString( 'Scheduled story', $json );
+
+		// Once it publishes, the next send includes it, in the picked order.
+		wp_update_post(
+			array(
+				'ID'          => $scheduled,
+				'post_status' => 'publish',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() - 60 ),
+			)
+		);
+		$json = wp_json_encode( $this->convert( $post_id ) );
+		$this->assertLessThan( strpos( $json, 'Live story' ), strpos( $json, 'Scheduled story' ) );
+	}
+
+	/**
+	 * AC-015: the picker's search finds scheduled posts only when it asks for them.
+	 */
+	public function test_post_search_lists_scheduled_posts_only_when_asked(): void {
+		$scheduled = $this->create_scheduled( 'Zebra scheduled story' );
+		$live      = $this->create_article( 'Zebra live story', 1 );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		do_action( 'rest_api_init' );
+
+		$ids = function ( array $extra ) {
+			$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
+			$request->set_query_params(
+				array_merge(
+					array(
+						'search'  => 'Zebra',
+						'type'    => 'post',
+						'subtype' => 'post',
+					),
+					$extra
+				)
+			);
+			return array_column( rest_do_request( $request )->get_data(), 'id' );
+		};
+
+		$this->assertSame( array( $live ), $ids( array() ) );
+		$this->assertEqualsCanonicalizing( array( $live, $scheduled ), $ids( array( 'beehiiv_scheduled' => 1 ) ) );
+	}
+
+	/**
+	 * AC-015: users who cannot write posts do not get scheduled posts from the search.
+	 */
+	public function test_scheduled_search_needs_the_ability_to_write_posts(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
+		$request->set_param( 'beehiiv_scheduled', '1' );
+		$args = array( 'post_status' => 'publish' );
+
+		$this->assertSame( $args, PostRoundup::include_scheduled_in_search( $args, $request ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$this->assertSame( array( 'publish', 'future' ), PostRoundup::include_scheduled_in_search( $args, $request )['post_status'] );
 	}
 }
