@@ -636,7 +636,7 @@ test.describe( 'US-003: send a newsletter with the beehiiv controls', () => {
 
 // ---------------------------------------------------------------------------
 test.describe( 'US-004: reach Newsletters without administrator access', () => {
-	test( 'AC-009: any user who can publish posts sees the Newsletters entry and can send a newsletter', async ( {
+	test( 'AC-009: any user who can publish posts can send a newsletter', async ( {
 		browser,
 	} ) => {
 		seed();
@@ -678,15 +678,60 @@ test.describe( 'US-004: reach Newsletters without administrator access', () => {
 			wpCli( `eval 'beehiiv_e2e_clear_http_log();'` );
 			await context.close();
 		}
+	} );
 
-		// A user who cannot publish posts gets no Newsletters entry.
+	test( 'AC-011: a contributor can write and save a newsletter draft but cannot publish or send it', async ( {
+		browser,
+	} ) => {
+		seed();
 		const context = await browser.newContext();
 		const page = await context.newPage();
 		await loginAs( page, USERS.contributor.name, PASSWORD );
+
+		// The contributor reaches Newsletters from the menu.
 		await page.goto( '/wp-admin/' );
-		await expect( page.locator( '#toplevel_page_beehiiv' ) ).toHaveCount(
-			0
+		await page.locator( '#toplevel_page_beehiiv > a.menu-top' ).click();
+		await expect( page ).toHaveURL(
+			new RegExp( `edit\\.php\\?post_type=${ TYPE }` )
 		);
+
+		// Write and save a draft in the editor.
+		await openEditor( page, `/wp-admin/post-new.php?post_type=${ TYPE }` );
+		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+		await canvas.locator( '.editor-post-title__input' ).click();
+		await page.keyboard.type( 'QA E2E contributor draft AC-011' );
+		await page.getByRole( 'button', { name: 'Save draft' } ).click();
+		await expect(
+			page.getByRole( 'button', { name: /^Saved$/ } )
+		).toBeVisible();
+
+		// There is no Publish button: the contributor can only submit for review.
+		await expect(
+			page.getByRole( 'button', { name: 'Publish', exact: true } )
+		).toHaveCount( 0 );
+		await expect(
+			page.getByRole( 'button', { name: 'Submit for Review' } )
+		).toBeVisible();
+
+		const contributorId = wpCli(
+			`user get ${ USERS.contributor.name } --field=ID`
+		);
+		const id = wpCli(
+			`post list --post_type=${ TYPE } --post_status=draft --author=${ contributorId } --orderby=ID --order=DESC --posts_per_page=1 --field=ID`
+		).split( '\n' )[ 0 ];
+		expect( id ).toMatch( /^\d+$/ );
+		created.push( id );
+
+		// Publishing is refused, and saving a draft sent nothing to beehiiv.
+		const rest = await restAs( page, USERS.contributor.name );
+		const res = await rest( 'POST', `/wp/v2/${ REST_BASE }/${ id }`, {
+			status: 'publish',
+		} );
+		expect( res.status ).toBe( 403 );
+		expect( wpCli( `post get ${ id } --field=post_status` ) ).toBe(
+			'draft'
+		);
+		expect( creates( getLog() ) ).toHaveLength( 0 );
 		await context.close();
 	} );
 

@@ -101,8 +101,23 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 				'post_template_id' => 'tpl_default',
 			)
 		);
-		Cache::set_publications( array( array( 'id' => 'pub_default', 'name' => 'Default' ) ) );
-		Cache::set_post_templates( 'pub_default', array( array( 'id' => 'tpl_default', 'name' => 'Default' ) ) );
+		Cache::set_publications(
+			array(
+				array(
+					'id'   => 'pub_default',
+					'name' => 'Default',
+				),
+			)
+		);
+		Cache::set_post_templates(
+			'pub_default',
+			array(
+				array(
+					'id'   => 'tpl_default',
+					'name' => 'Default',
+				),
+			)
+		);
 	}
 
 	/**
@@ -215,7 +230,13 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 	}
 
 	public function test_list_columns_are_title_status_author_date(): void {
-		$columns = apply_filters( 'manage_beehiiv_newsletter_posts_columns', array( 'cb' => 'x', 'title' => 'Title' ) );
+		$columns = apply_filters(
+			'manage_beehiiv_newsletter_posts_columns',
+			array(
+				'cb'    => 'x',
+				'title' => 'Title',
+			)
+		);
 
 		$this->assertSame( array( 'cb', 'title', 'beehiiv_status', 'author', 'date' ), array_keys( $columns ) );
 
@@ -231,7 +252,12 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 	 */
 	public function test_rest_save_drops_readonly_meta_on_newsletters(): void {
 		$author_id = self::factory()->user->create( array( 'role' => 'author' ) );
-		$id        = $this->create_newsletter( array( 'post_author' => $author_id, 'post_status' => 'draft' ) );
+		$id        = $this->create_newsletter(
+			array(
+				'post_author' => $author_id,
+				'post_status' => 'draft',
+			)
+		);
 
 		update_post_meta( $id, Meta::BEEHIIV_POST_ID, 'post_linked' );
 		wp_set_current_user( $author_id );
@@ -297,7 +323,12 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 
 		$this->assertArrayNotHasKey( ContentTypes::NEWSLETTER, wp_get_sitemap_providers()['posts']->get_object_subtypes() );
 
-		$query = new WP_Query( array( 's' => 'Zebrafish', 'post_type' => 'any' ) );
+		$query = new WP_Query(
+			array(
+				's'         => 'Zebrafish',
+				'post_type' => 'any',
+			)
+		);
 		$this->assertSame( array(), wp_list_pluck( $query->posts, 'ID' ) );
 		$this->assertNotContains( $id, wp_list_pluck( get_posts( array( 'post_type' => 'any' ) ), 'ID' ) );
 	}
@@ -312,7 +343,7 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 			. "<!-- wp:heading -->\n<h2>Middle heading</h2>\n<!-- /wp:heading -->\n\n"
 			. "<!-- wp:paragraph -->\n<p>Closing paragraph.</p>\n<!-- /wp:paragraph -->";
 
-		$id = $this->create_newsletter(
+		$id             = $this->create_newsletter(
 			array(
 				'post_status'  => 'draft',
 				'post_content' => $content,
@@ -320,7 +351,12 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 		);
 		$this->requests = array();
 
-		wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+		wp_update_post(
+			array(
+				'ID'          => $id,
+				'post_status' => 'publish',
+			)
+		);
 
 		$creates = array_values(
 			array_filter(
@@ -350,7 +386,12 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 	 */
 	public function test_draft_newsletter_does_not_send(): void {
 		$this->connect();
-		$this->create_newsletter( array( 'post_status' => 'draft', 'post_content' => 'Hello' ) );
+		$this->create_newsletter(
+			array(
+				'post_status'  => 'draft',
+				'post_content' => 'Hello',
+			)
+		);
 
 		$this->assertSame( array(), $this->requests );
 	}
@@ -366,7 +407,12 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 		update_post_meta( $id, Meta::SEND_TO_NEWSLETTER, false );
 		$this->requests = array();
 
-		wp_update_post( array( 'ID' => $id, 'post_status' => 'draft' ) );
+		wp_update_post(
+			array(
+				'ID'          => $id,
+				'post_status' => 'draft',
+			)
+		);
 
 		$deletes = array_filter( $this->requests, static fn( $r ) => 'DELETE' === $r['method'] );
 		$this->assertCount( 1, $deletes );
@@ -391,8 +437,18 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 	 * Test Email Send applies to newsletters via the shared list.
 	 */
 	public function test_test_sender_accepts_newsletters_and_rejects_other_types(): void {
-		$draft = $this->create_newsletter( array( 'post_status' => 'draft', 'post_content' => 'Hello' ) );
-		$page  = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'draft' ) );
+		$draft = $this->create_newsletter(
+			array(
+				'post_status'  => 'draft',
+				'post_content' => 'Hello',
+			)
+		);
+		$page  = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'draft',
+			)
+		);
 
 		$result = TestSender::check_eligibility( $draft );
 		$this->assertTrue(
@@ -407,11 +463,110 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 
 	public function test_send_meta_authorization_matches_posts_for_newsletters(): void {
 		$contributor = self::factory()->user->create( array( 'role' => 'contributor' ) );
-		$id          = $this->create_newsletter( array( 'post_author' => $contributor, 'post_status' => 'draft' ) );
+		$id          = $this->create_newsletter(
+			array(
+				'post_author' => $contributor,
+				'post_status' => 'draft',
+			)
+		);
 		wp_set_current_user( $contributor );
 
 		$this->assertFalse( PostSettings::authorize_meta( false, Meta::SEND_TO_NEWSLETTER, $id ) );
 		$this->assertFalse( PostSettings::authorize_meta( false, Meta::BEEHIIV_POST_ID, $id ) );
 		$this->assertTrue( PostSettings::authorize_meta( false, Meta::BEEHIIV_POST_TEMPLATE_ID, $id ) );
+	}
+
+	/**
+	 * Creates beehiiv posts recorded by the HTTP fake.
+	 *
+	 * @return array<int, array{method: string, url: string, body: array}>
+	 */
+	private function beehiiv_creates(): array {
+		return array_values(
+			array_filter(
+				$this->requests,
+				static fn( $r ) => 'POST' === $r['method'] && false !== strpos( $r['url'], '/posts' )
+			)
+		);
+	}
+
+	/**
+	 * AC-011: a contributor can write and save a newsletter draft, and also hand it in for review,
+	 * but cannot publish it.
+	 */
+	public function test_contributor_can_save_a_draft_newsletter_but_not_publish_it(): void {
+		$this->connect();
+		do_action( 'rest_api_init' );
+		$contributor = self::factory()->user->create( array( 'role' => 'contributor' ) );
+		wp_set_current_user( $contributor );
+
+		$base = '/wp/v2/' . ContentTypes::rest_base( ContentTypes::NEWSLETTER );
+
+		$draft = new WP_REST_Request( 'POST', $base );
+		$draft->set_body_params(
+			array(
+				'title'  => 'Contributor draft',
+				'status' => 'draft',
+			)
+		);
+		$response = rest_do_request( $draft );
+		$this->assertSame( 201, $response->get_status() );
+		$this->assertSame( $contributor, (int) get_post( $response->get_data()['id'] )->post_author );
+
+		$pending = new WP_REST_Request( 'POST', $base );
+		$pending->set_body_params(
+			array(
+				'title'  => 'For review',
+				'status' => 'pending',
+			)
+		);
+		$this->assertSame( 201, rest_do_request( $pending )->get_status() );
+
+		$publish = new WP_REST_Request( 'POST', $base );
+		$publish->set_body_params(
+			array(
+				'title'  => 'Not allowed',
+				'status' => 'publish',
+			)
+		);
+		$this->assertSame( 403, rest_do_request( $publish )->get_status() );
+
+		$this->assertFalse( user_can( $contributor, 'publish_posts' ) );
+		$this->assertSame( array(), $this->beehiiv_creates(), 'Saving drafts and submitting for review never sends.' );
+	}
+
+	/**
+	 * AC-009: any user who can publish posts can send a newsletter.
+	 *
+	 * @dataProvider publishers
+	 */
+	public function test_users_who_can_publish_posts_can_send_a_newsletter( string $role ): void {
+		$this->connect();
+		do_action( 'rest_api_init' );
+		$user = self::factory()->user->create( array( 'role' => $role ) );
+		wp_set_current_user( $user );
+
+		$id             = $this->create_newsletter(
+			array(
+				'post_author'  => $user,
+				'post_status'  => 'draft',
+				'post_content' => "<!-- wp:paragraph -->\n<p>Hello subscribers.</p>\n<!-- /wp:paragraph -->",
+			)
+		);
+		$this->requests = array();
+
+		$request = new WP_REST_Request( 'POST', '/wp/v2/' . ContentTypes::rest_base( ContentTypes::NEWSLETTER ) . '/' . $id );
+		$request->set_body_params( array( 'status' => 'publish' ) );
+
+		$this->assertSame( 200, rest_do_request( $request )->get_status() );
+		$this->assertCount( 1, $this->beehiiv_creates() );
+		$this->assertSame( 'post_new', get_post_meta( $id, Meta::BEEHIIV_POST_ID, true ) );
+	}
+
+	public function publishers(): array {
+		return array(
+			'author' => array( 'author' ),
+			'editor' => array( 'editor' ),
+		);
 	}
 }
