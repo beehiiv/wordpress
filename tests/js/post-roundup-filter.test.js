@@ -85,3 +85,15 @@ test( 'includeScheduled adds the scheduled flag to the search path', () => {
 		'wp/v2/search?beehiiv_scheduled=1'
 	);
 } );
+
+test( 'getTermLabels adds the ID only to terms that share a name', () => {
+	const labels = utils.getTermLabels( [
+		{ id: 4, name: 'News' },
+		{ id: 9, name: 'News' },
+		{ id: 2, name: 'Travel' },
+	] );
+
+	assert.equal( labels.get( 4 ), 'News (#4)' );
+	assert.equal( labels.get( 9 ), 'News (#9)' );
+	assert.equal( labels.get( 2 ), 'Travel' );
+} );

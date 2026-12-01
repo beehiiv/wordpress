@@ -2208,17 +2208,19 @@ class PostRoundupTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * AC-015: users who cannot write posts do not get scheduled posts from the search.
+	 * AC-015: only users who can edit other people's posts get scheduled posts from the search.
 	 */
-	public function test_scheduled_search_needs_the_ability_to_write_posts(): void {
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+	public function test_scheduled_search_needs_the_ability_to_edit_other_peoples_posts(): void {
 		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
 		$request->set_param( 'beehiiv_scheduled', '1' );
 		$args = array( 'post_status' => 'publish' );
 
-		$this->assertSame( $args, PostRoundup::include_scheduled_in_search( $args, $request ) );
+		foreach ( array( 'subscriber', 'contributor', 'author' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			$this->assertSame( $args, PostRoundup::include_scheduled_in_search( $args, $request ), "A {$role} gets no scheduled posts." );
+		}
 
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertSame( array( 'publish', 'future' ), PostRoundup::include_scheduled_in_search( $args, $request )['post_status'] );
 	}
 }
