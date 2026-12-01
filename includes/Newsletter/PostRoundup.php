@@ -110,7 +110,8 @@ final class PostRoundup {
 	 * Let the Post Roundup picker find scheduled posts as well as published ones.
 	 *
 	 * The core post search only lists published posts. The picker asks for scheduled
-	 * ones with one extra request parameter, and only editors of posts may use it.
+	 * ones with one extra request parameter. Only users who can edit other people's posts may
+	 * use it, because WordPress hides a scheduled post from everyone else.
 	 *
 	 * @param array<string, mixed> $query_args Search query arguments.
 	 * @param WP_REST_Request      $request    REST request.
@@ -121,7 +122,7 @@ final class PostRoundup {
 		if ( ! is_array( $query_args )
 			|| ! $request instanceof WP_REST_Request
 			|| ! rest_sanitize_boolean( $request->get_param( 'beehiiv_scheduled' ) )
-			|| ! current_user_can( 'edit_posts' ) ) {
+			|| ! current_user_can( 'edit_others_posts' ) ) {
 			return $query_args;
 		}
 

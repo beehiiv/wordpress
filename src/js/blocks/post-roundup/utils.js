@@ -49,6 +49,29 @@ export function cleanTermIds( value ) {
 }
 
 /**
+ * Label to show for each term. Terms that share a name get their ID added.
+ *
+ * @param {Object[]} terms Term records with `id` and `name`.
+ * @return {Map<number, string>} Label by term ID.
+ */
+export function getTermLabels( terms ) {
+	const counts = {};
+
+	terms.forEach( ( term ) => {
+		counts[ term.name ] = ( counts[ term.name ] || 0 ) + 1;
+	} );
+
+	return new Map(
+		terms.map( ( term ) => [
+			term.id,
+			counts[ term.name ] > 1
+				? `${ term.name } (#${ term.id })`
+				: term.name,
+		] )
+	);
+}
+
+/**
  * Keep the picks already made in place and add new ones at the bottom.
  *
  * The content picker puts a new pick first; the roundup lists it last.

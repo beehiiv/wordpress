@@ -1,5 +1,5 @@
 import { useEffect, useState } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	InspectorControls,
 	MediaUpload,
@@ -41,6 +41,7 @@ import {
 	LAYOUT_IMAGE_WIDTH,
 	getDisplay,
 	getPreviewPath,
+	getTermLabels,
 	includeScheduled,
 	mergeCard,
 	pruneOverrides,
@@ -114,31 +115,65 @@ const DISPLAY_LABELS = {
  * @param {Function} props.onChange Called with the new IDs.
  */
 function TermFilter( { taxonomy, label, value, onChange } ) {
-	const terms = useSelect(
-		( select ) =>
-			select( 'core' ).getEntityRecords( 'taxonomy', taxonomy, {
-				per_page: 100,
-				orderby: 'name',
-				order: 'asc',
-			} ) || [],
-		[ taxonomy ]
+	const ids = cleanTermIds( value );
+	const idsKey = ids.join( ',' );
+
+	const { terms, selected } = useSelect(
+		( select ) => {
+			const core = select( 'core' );
+
+			return {
+				terms:
+					core.getEntityRecords( 'taxonomy', taxonomy, {
+						per_page: 100,
+						orderby: 'name',
+						order: 'asc',
+					} ) || [],
+				// Chosen terms are fetched by ID so they show even when the site
+				// has more terms than the suggestion list holds.
+				selected: ids.length
+					? core.getEntityRecords( 'taxonomy', taxonomy, {
+							per_page: 100,
+							include: ids,
+					  } ) || []
+					: [],
+			};
+		},
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- `idsKey` stands for `ids`.
+		[ taxonomy, idsKey ]
 	);
 
-	const ids = cleanTermIds( value );
-	const nameOf = ( id ) => terms.find( ( term ) => term.id === id )?.name;
-	const tokens = ids.map( nameOf ).filter( Boolean );
+	const known = [ ...terms, ...selected ].filter(
+		( term, index, all ) =>
+			all.findIndex( ( other ) => other.id === term.id ) === index
+	);
+	const labels = getTermLabels( known );
+	// A term that was deleted stays visible so it can be removed.
+	const labelOf = ( id ) =>
+		labels.get( id ) ||
+		sprintf(
+			/* translators: %d: term ID. */
+			__( '#%d (not found)', 'beehiiv' ),
+			id
+		);
 
 	return (
 		<FormTokenField
 			label={ label }
-			value={ tokens }
-			suggestions={ terms.map( ( term ) => term.name ) }
+			value={ ids.map( labelOf ) }
+			suggestions={ [ ...labels.values() ] }
 			onChange={ ( names ) =>
 				onChange(
 					names
+						.map( ( name ) =>
+							ids.find( ( id ) => labelOf( id ) === name )
+						)
 						.map(
-							( name ) =>
-								terms.find( ( term ) => term.name === name )?.id
+							( found, index ) =>
+								found ??
+								[ ...labels.entries() ].find(
+									( [ , text ] ) => text === names[ index ]
+								)?.[ 0 ]
 						)
 						.filter( Boolean )
 				)
