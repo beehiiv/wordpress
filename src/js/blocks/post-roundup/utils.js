@@ -30,6 +30,69 @@ export function createUid() {
 }
 
 /**
+ * Category or tag IDs as unique whole numbers above zero.
+ *
+ * @param {*} value Stored IDs.
+ * @return {number[]} Clean IDs, in the order given.
+ */
+export function cleanTermIds( value ) {
+	if ( ! Array.isArray( value ) ) {
+		return [];
+	}
+
+	return value
+		.map( ( id ) => Math.floor( Number( id ) ) )
+		.filter(
+			( id, index, all ) =>
+				Number.isFinite( id ) && id > 0 && all.indexOf( id ) === index
+		);
+}
+
+/**
+ * Keep the picks already made in place and add new ones at the bottom.
+ *
+ * The content picker puts a new pick first; the roundup lists it last.
+ * Reordering or removing picks keeps the order the picker reports.
+ *
+ * @param {Object[]} previous Picks before the change.
+ * @param {Object[]} items    Picks the picker reports now.
+ * @return {Object[]} Picks to store.
+ */
+export function appendNewPicks( previous, items ) {
+	const before = previous || [];
+	const known = before.map( ( post ) => post.id );
+	const added = items.filter( ( item ) => ! known.includes( item.id ) );
+
+	// Only a pure addition is reordered. A removal or a drag keeps the picker's order.
+	const keptAll = before.every( ( post ) =>
+		items.some( ( item ) => item.id === post.id )
+	);
+
+	if ( ! added.length || ! keptAll ) {
+		return items;
+	}
+
+	return [
+		...items.filter( ( item ) => known.includes( item.id ) ),
+		...added,
+	];
+}
+
+/**
+ * Ask the post search to include scheduled posts as well as published ones.
+ *
+ * Used as the content picker's query filter.
+ *
+ * @param {string} query Search request path with its query string.
+ * @return {string} Same path with the scheduled flag added.
+ */
+export function includeScheduled( query ) {
+	return `${ query }${
+		query.includes( '?' ) ? '&' : '?'
+	}beehiiv_scheduled=1`;
+}
+
+/**
  * Build the preview request path from the block attributes.
  *
  * Mirrors the server resolver inputs, so the preview and the send agree.
@@ -51,6 +114,12 @@ export function getPreviewPath( postId, attributes ) {
 		} );
 	} else {
 		params.set( 'count', String( clampCount( count ) ) );
+		cleanTermIds( attributes.categories ).forEach( ( id ) =>
+			params.append( 'categories[]', String( id ) )
+		);
+		cleanTermIds( attributes.tags ).forEach( ( id ) =>
+			params.append( 'tags[]', String( id ) )
+		);
 	}
 
 	return `/beehiiv/v1/post-roundup?${ params.toString() }`;

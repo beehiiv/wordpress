@@ -10,6 +10,7 @@ import {
 } from '@wordpress/block-editor';
 import {
 	Button,
+	FormTokenField,
 	Notice,
 	PanelBody,
 	Placeholder,
@@ -29,7 +30,9 @@ import {
 	MIN_COUNT,
 	MODE_AUTO,
 	MODE_MANUAL,
+	appendNewPicks,
 	chunkRows,
+	cleanTermIds,
 	clampColumns,
 	clampCount,
 	createUid,
@@ -38,6 +41,7 @@ import {
 	LAYOUT_IMAGE_WIDTH,
 	getDisplay,
 	getPreviewPath,
+	includeScheduled,
 	mergeCard,
 	pruneOverrides,
 	setOverride,
@@ -99,6 +103,52 @@ const DISPLAY_LABELS = {
 	excerpt: __( 'Excerpt', 'beehiiv' ),
 	button: __( 'Read more', 'beehiiv' ),
 };
+
+/**
+ * Token field that picks categories or tags by name and stores their IDs.
+ *
+ * @param {Object}   props          Component props.
+ * @param {string}   props.taxonomy Taxonomy slug: category or post_tag.
+ * @param {string}   props.label    Field label.
+ * @param {number[]} props.value    Stored term IDs.
+ * @param {Function} props.onChange Called with the new IDs.
+ */
+function TermFilter( { taxonomy, label, value, onChange } ) {
+	const terms = useSelect(
+		( select ) =>
+			select( 'core' ).getEntityRecords( 'taxonomy', taxonomy, {
+				per_page: 100,
+				orderby: 'name',
+				order: 'asc',
+			} ) || [],
+		[ taxonomy ]
+	);
+
+	const ids = cleanTermIds( value );
+	const nameOf = ( id ) => terms.find( ( term ) => term.id === id )?.name;
+	const tokens = ids.map( nameOf ).filter( Boolean );
+
+	return (
+		<FormTokenField
+			label={ label }
+			value={ tokens }
+			suggestions={ terms.map( ( term ) => term.name ) }
+			onChange={ ( names ) =>
+				onChange(
+					names
+						.map(
+							( name ) =>
+								terms.find( ( term ) => term.name === name )?.id
+						)
+						.filter( Boolean )
+				)
+			}
+			__experimentalExpandOnFocus
+			__next40pxDefaultSize
+			__nextHasNoMarginBottom
+		/>
+	);
+}
 
 function PostCard( {
 	card,
@@ -197,6 +247,14 @@ function PostCard( {
 				</div>
 			) }
 			<div className="beehiiv-post-roundup__body">
+				{ card.scheduled && (
+					<p className="beehiiv-post-roundup__scheduled">
+						{ __(
+							'Scheduled. Skipped at send if not published by then.',
+							'beehiiv'
+						) }
+					</p>
+				) }
 				{ display.title && (
 					<p className="beehiiv-post-roundup__title">
 						<strong>
@@ -340,6 +398,8 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 	const [ isLoading, setIsLoading ] = useState( false );
 
 	const pickedKey = ( posts || [] ).map( ( post ) => post.id ).join( ',' );
+	const categoriesKey = cleanTermIds( attributes.categories ).join( ',' );
+	const tagsKey = cleanTermIds( attributes.tags ).join( ',' );
 
 	useEffect( () => {
 		if ( ! postId ) {
@@ -371,7 +431,7 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 		};
 		// `attributes` is summarised by the values below.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [ postId, mode, count, pickedKey, uid ] );
+	}, [ postId, mode, count, pickedKey, categoriesKey, tagsKey, uid ] );
 
 	const blockProps = useBlockProps();
 
@@ -485,35 +545,63 @@ export default function Edit( { attributes, setAttributes, clientId } ) {
 								mode="post"
 								contentTypes={ [ 'post' ] }
 								content={ posts }
-								onPickChange={ ( items ) =>
+								queryFilter={ includeScheduled }
+								onPickChange={ ( items ) => {
+									const next = appendNewPicks( posts, items );
 									setAttributes( {
-										posts: items,
+										posts: next,
 										overrides: pruneOverrides(
 											overrides,
-											items.map( ( item ) => item.id )
+											next.map( ( item ) => item.id )
 										),
-									} )
-								}
+									} );
+								} }
 								isOrderable
 								maxContentItems={ MAX_COUNT }
 								uniqueContentItems
 							/>
 						</div>
 					) : (
-						<RangeControl
-							label={ __( 'Number of posts', 'beehiiv' ) }
-							help={ __(
-								'Shows the latest published posts, newest first. The list is fixed when you send or schedule the newsletter.',
-								'beehiiv'
-							) }
-							value={ clampCount( count ) }
-							onChange={ ( value ) =>
-								setAttributes( { count: clampCount( value ) } )
-							}
-							min={ MIN_COUNT }
-							max={ MAX_COUNT }
-							__nextHasNoMarginBottom
-						/>
+						<>
+							<RangeControl
+								label={ __( 'Number of posts', 'beehiiv' ) }
+								help={ __(
+									'Shows the latest published posts, newest first. The list is fixed when you send or schedule the newsletter.',
+									'beehiiv'
+								) }
+								value={ clampCount( count ) }
+								onChange={ ( value ) =>
+									setAttributes( {
+										count: clampCount( value ),
+									} )
+								}
+								min={ MIN_COUNT }
+								max={ MAX_COUNT }
+								__nextHasNoMarginBottom
+							/>
+							<TermFilter
+								taxonomy="category"
+								label={ __( 'Categories', 'beehiiv' ) }
+								value={ attributes.categories }
+								onChange={ ( ids ) =>
+									setAttributes( { categories: ids } )
+								}
+							/>
+							<TermFilter
+								taxonomy="post_tag"
+								label={ __( 'Tags', 'beehiiv' ) }
+								value={ attributes.tags }
+								onChange={ ( ids ) =>
+									setAttributes( { tags: ids } )
+								}
+							/>
+							<p className="components-base-control__help">
+								{ __(
+									'Leave both empty to use every post. A post in any chosen category or tag is included.',
+									'beehiiv'
+								) }
+							</p>
+						</>
 					) }
 				</PanelBody>
 				<PanelBody title={ __( 'Layout', 'beehiiv' ) } initialOpen>

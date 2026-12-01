@@ -51,13 +51,17 @@ final class PostRoundupSnapshot {
 				continue;
 			}
 
-			$count = PostRoundup::clamp_count( $attrs['count'] ?? PostRoundup::DEFAULT_COUNT );
+			$count      = PostRoundup::clamp_count( $attrs['count'] ?? PostRoundup::DEFAULT_COUNT );
+			$categories = PostRoundup::terms( $attrs, 'categories' );
+			$tags       = PostRoundup::terms( $attrs, 'tags' );
 
-			$next[ $key ] = null !== self::ids_from( $existing, $key, $count )
+			$next[ $key ] = null !== self::ids_from( $existing, $key, $count, $categories, $tags )
 				? $existing[ $key ]
 				: [
-					'count' => $count,
-					'ids'   => PostRoundup::latest_ids( $count, $post->ID ),
+					'count'      => $count,
+					'categories' => $categories,
+					'tags'       => $tags,
+					'ids'        => PostRoundup::latest_ids( $count, $post->ID, $categories, $tags ),
 				];
 		}
 
@@ -107,11 +111,19 @@ final class PostRoundupSnapshot {
 	 * @param int    $post_id Newsletter post ID.
 	 * @param string $key     Block key.
 	 * @param int    $count   Count the block currently asks for.
+	 * @param int[]  $categories Category IDs the block filters by.
+	 * @param int[]  $tags       Tag IDs the block filters by.
 	 * @return int[]|null Null when nothing is frozen for the block.
 	 * @since x.x.x
 	 */
-	public static function ids_for( int $post_id, string $key, int $count ): ?array {
-		return self::ids_from( self::get( $post_id ), $key, $count );
+	public static function ids_for(
+		int $post_id,
+		string $key,
+		int $count,
+		array $categories = [],
+		array $tags = []
+	): ?array {
+		return self::ids_from( self::get( $post_id ), $key, $count, $categories, $tags );
 	}
 
 	/**
@@ -143,12 +155,34 @@ final class PostRoundupSnapshot {
 	 * @param array<string, mixed> $snapshot Snapshot.
 	 * @param string               $key      Block key.
 	 * @param int                  $count    Current block count.
+	 * @param int[]                $categories Category IDs the block filters by.
+	 * @param int[]                $tags       Tag IDs the block filters by.
 	 * @return int[]|null
 	 */
-	private static function ids_from( array $snapshot, string $key, int $count ): ?array {
+	private static function ids_from(
+		array $snapshot,
+		string $key,
+		int $count,
+		array $categories = [],
+		array $tags = []
+	): ?array {
 		$entry = $snapshot[ $key ] ?? null;
 
 		if ( ! is_array( $entry ) || ! isset( $entry['ids'], $entry['count'] ) || (int) $entry['count'] !== $count ) {
+			return null;
+		}
+
+		// A list frozen for other categories or tags is stale. Entries saved before the
+		// filter existed carry no filter, which matches a block with none chosen.
+		$frozen_categories = array_map( 'intval', (array) ( $entry['categories'] ?? [] ) );
+		$frozen_tags       = array_map( 'intval', (array) ( $entry['tags'] ?? [] ) );
+		sort( $frozen_categories );
+		sort( $frozen_tags );
+
+		$wanted_categories = array_values( $categories );
+		$wanted_tags       = array_values( $tags );
+
+		if ( $wanted_categories !== $frozen_categories || $wanted_tags !== $frozen_tags ) {
 			return null;
 		}
 

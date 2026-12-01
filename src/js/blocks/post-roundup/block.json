@@ -27,6 +27,14 @@
 			"type": "array",
 			"default": []
 		},
+		"categories": {
+			"type": "array",
+			"default": []
+		},
+		"tags": {
+			"type": "array",
+			"default": []
+		},
 		"layout": {
 			"type": "string",
 			"enum": [ "full", "50-50", "30-70", "70-30" ],

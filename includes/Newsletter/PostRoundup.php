@@ -12,6 +12,7 @@ use WP_Block_Editor_Context;
 use WP_Block_Type_Registry;
 use WP_Post;
 use WP_Query;
+use WP_REST_Request;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -102,6 +103,54 @@ final class PostRoundup {
 	 */
 	public static function init(): void {
 		add_filter( 'allowed_block_types_all', [ self::class, 'filter_allowed_blocks' ], 10, 2 );
+		add_filter( 'rest_post_search_query', [ self::class, 'include_scheduled_in_search' ], 10, 2 );
+	}
+
+	/**
+	 * Let the Post Roundup picker find scheduled posts as well as published ones.
+	 *
+	 * The core post search only lists published posts. The picker asks for scheduled
+	 * ones with one extra request parameter, and only editors of posts may use it.
+	 *
+	 * @param array<string, mixed> $query_args Search query arguments.
+	 * @param WP_REST_Request      $request    REST request.
+	 * @return array<string, mixed>
+	 * @since x.x.x
+	 */
+	public static function include_scheduled_in_search( $query_args, $request ) {
+		if ( ! is_array( $query_args )
+			|| ! $request instanceof WP_REST_Request
+			|| ! rest_sanitize_boolean( $request->get_param( 'beehiiv_scheduled' ) )
+			|| ! current_user_can( 'edit_posts' ) ) {
+			return $query_args;
+		}
+
+		$query_args['post_status'] = [ 'publish', 'future' ];
+
+		return $query_args;
+	}
+
+	/**
+	 * Category or tag IDs a block filters by, as unique positive integers.
+	 *
+	 * @param array<string, mixed> $attrs Block attributes.
+	 * @param string               $key   `categories` or `tags`.
+	 * @return int[]
+	 * @since x.x.x
+	 */
+	public static function terms( array $attrs, string $key ): array {
+		$ids = [];
+
+		foreach ( (array) ( $attrs[ $key ] ?? [] ) as $id ) {
+			if ( is_numeric( $id ) && (int) $id > 0 ) {
+				$ids[] = (int) $id;
+			}
+		}
+
+		$ids = array_values( array_unique( $ids ) );
+		sort( $ids );
+
+		return $ids;
 	}
 
 	/**
@@ -182,26 +231,56 @@ final class PostRoundup {
 	 *
 	 * Password-protected posts and the newsletter itself are left out.
 	 *
-	 * @param int $count      Number of posts.
-	 * @param int $exclude_id Newsletter post ID.
+	 * @param int   $count      Number of posts.
+	 * @param int   $exclude_id Newsletter post ID.
+	 * @param int[] $categories Category IDs to limit to. Empty lists every category.
+	 * @param int[] $tags       Tag IDs to limit to. Empty lists every tag.
 	 * @return int[]
 	 * @since x.x.x
 	 */
-	public static function latest_ids( int $count, int $exclude_id ): array {
-		$query = new WP_Query(
-			[
-				'post_type'           => ContentTypes::POST,
-				'post_status'         => 'publish',
-				'has_password'        => false,
-				'posts_per_page'      => self::clamp_count( $count ),
-				'orderby'             => 'date',
-				'order'               => 'DESC',
-				'post__not_in'        => $exclude_id > 0 ? [ $exclude_id ] : [],
-				'ignore_sticky_posts' => true,
-				'no_found_rows'       => true,
-				'fields'              => 'ids',
-			]
-		);
+	public static function latest_ids( int $count, int $exclude_id, array $categories = [], array $tags = [] ): array {
+		$args = [
+			'post_type'           => ContentTypes::POST,
+			'post_status'         => 'publish',
+			'has_password'        => false,
+			'posts_per_page'      => self::clamp_count( $count ),
+			'orderby'             => 'date',
+			'order'               => 'DESC',
+			'post__not_in'        => $exclude_id > 0 ? [ $exclude_id ] : [],
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+			'fields'              => 'ids',
+		];
+
+		// A post in any chosen category or tag is listed. Nothing chosen lists every post.
+		$tax_query = [];
+
+		if ( ! empty( $categories ) ) {
+			$tax_query[] = [
+				'taxonomy' => 'category',
+				'field'    => 'term_id',
+				'terms'    => array_map( 'intval', $categories ),
+			];
+		}
+
+		if ( ! empty( $tags ) ) {
+			$tax_query[] = [
+				'taxonomy' => 'post_tag',
+				'field'    => 'term_id',
+				'terms'    => array_map( 'intval', $tags ),
+			];
+		}
+
+		if ( count( $tax_query ) > 1 ) {
+			$tax_query['relation'] = 'OR';
+		}
+
+		if ( ! empty( $tax_query ) ) {
+			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Bounded by the roundup post count.
+			$args['tax_query'] = $tax_query;
+		}
+
+		$query = new WP_Query( $args );
 
 		return array_map( 'intval', $query->posts );
 	}
@@ -211,20 +290,22 @@ final class PostRoundup {
 	 *
 	 * Drafts, trashed, deleted, password-protected and non-regular posts are skipped.
 	 *
-	 * @param int[] $ids        Candidate post IDs.
-	 * @param int   $exclude_id Newsletter post ID.
+	 * @param int[] $ids               Candidate post IDs.
+	 * @param int   $exclude_id        Newsletter post ID.
+	 * @param bool  $include_scheduled Whether scheduled posts count as available (the editor preview).
 	 * @return int[]
 	 * @since x.x.x
 	 */
-	public static function available_ids( array $ids, int $exclude_id ): array {
+	public static function available_ids( array $ids, int $exclude_id, bool $include_scheduled = false ): array {
 		$available = [];
+		$statuses  = $include_scheduled ? [ 'publish', 'future' ] : [ 'publish' ];
 
 		foreach ( array_unique( array_map( 'intval', $ids ) ) as $id ) {
 			$post = $id > 0 && $id !== $exclude_id ? get_post( $id ) : null;
 
 			if ( $post instanceof WP_Post
 				&& ContentTypes::POST === $post->post_type
-				&& 'publish' === $post->post_status
+				&& in_array( $post->post_status, $statuses, true )
 				&& '' === $post->post_password ) {
 				$available[] = $id;
 			}
@@ -242,22 +323,30 @@ final class PostRoundup {
 	 * @param array<string, mixed> $attrs   Block attributes.
 	 * @param int                  $post_id Newsletter post ID.
 	 * @param string               $key     Snapshot key of the block.
+	 * @param bool                 $include_scheduled Whether scheduled picks are listed (the editor preview only).
 	 * @return int[]
 	 * @since x.x.x
 	 */
-	public static function resolve_ids( array $attrs, int $post_id, string $key ): array {
+	public static function resolve_ids(
+		array $attrs,
+		int $post_id,
+		string $key,
+		bool $include_scheduled = false
+	): array {
 		if ( self::MODE_MANUAL === self::mode( $attrs ) ) {
-			return self::available_ids( self::picked_ids( $attrs ), $post_id );
+			return self::available_ids( self::picked_ids( $attrs ), $post_id, $include_scheduled );
 		}
 
-		$count  = self::clamp_count( $attrs['count'] ?? self::DEFAULT_COUNT );
-		$frozen = PostRoundupSnapshot::ids_for( $post_id, $key, $count );
+		$count      = self::clamp_count( $attrs['count'] ?? self::DEFAULT_COUNT );
+		$categories = self::terms( $attrs, 'categories' );
+		$tags       = self::terms( $attrs, 'tags' );
+		$frozen     = PostRoundupSnapshot::ids_for( $post_id, $key, $count, $categories, $tags );
 
 		if ( null !== $frozen ) {
 			return self::available_ids( $frozen, $post_id );
 		}
 
-		return self::latest_ids( $count, $post_id );
+		return self::latest_ids( $count, $post_id, $categories, $tags );
 	}
 
 	/**
@@ -311,6 +400,7 @@ final class PostRoundup {
 				'image_url'    => $image_url ? (string) $image_url : '',
 				'image_alt'    => is_string( $alt ) ? trim( wp_strip_all_tags( $alt ) ) : '',
 				'caption'      => '',
+				'scheduled'    => 'future' === $post->post_status,
 				'author'       => self::plain_text( get_the_author_meta( 'display_name', (int) $post->post_author ) ),
 				'date'         => self::plain_text( get_the_date( '', $post ) ),
 				'button_label' => __( 'Read more', 'beehiiv' ),

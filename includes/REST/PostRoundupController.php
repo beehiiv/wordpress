@@ -50,27 +50,39 @@ final class PostRoundupController {
 				'callback'            => [ self::class, 'get_items' ],
 				'permission_callback' => [ self::class, 'permissions_check' ],
 				'args'                => [
-					'post_id' => [
+					'post_id'    => [
 						'required'          => true,
 						'type'              => 'integer',
 						'sanitize_callback' => 'absint',
 					],
-					'mode'    => [
+					'mode'       => [
 						'type'    => 'string',
 						'enum'    => [ PostRoundup::MODE_AUTO, PostRoundup::MODE_MANUAL ],
 						'default' => PostRoundup::MODE_AUTO,
 					],
-					'count'   => [
+					'count'      => [
 						'type'    => 'integer',
 						'default' => PostRoundup::DEFAULT_COUNT,
 					],
-					'ids'     => [
+					'ids'        => [
 						'type'     => 'array',
 						'items'    => [ 'type' => 'integer' ],
 						'maxItems' => self::MAX_IDS,
 						'default'  => [],
 					],
-					'uid'     => [
+					'categories' => [
+						'type'     => 'array',
+						'items'    => [ 'type' => 'integer' ],
+						'maxItems' => self::MAX_IDS,
+						'default'  => [],
+					],
+					'tags'       => [
+						'type'     => 'array',
+						'items'    => [ 'type' => 'integer' ],
+						'maxItems' => self::MAX_IDS,
+						'default'  => [],
+					],
+					'uid'        => [
 						'type'              => 'string',
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_key',
@@ -102,15 +114,20 @@ final class PostRoundupController {
 	 */
 	public static function get_items( WP_REST_Request $request ): WP_REST_Response {
 		$attrs = [
-			'mode'  => $request->get_param( 'mode' ),
-			'count' => $request->get_param( 'count' ),
-			'posts' => array_map( 'absint', (array) $request->get_param( 'ids' ) ),
+			'mode'       => $request->get_param( 'mode' ),
+			'count'      => $request->get_param( 'count' ),
+			'posts'      => array_map( 'absint', (array) $request->get_param( 'ids' ) ),
+			'categories' => array_map( 'absint', (array) $request->get_param( 'categories' ) ),
+			'tags'       => array_map( 'absint', (array) $request->get_param( 'tags' ) ),
 		];
 
+		// The preview also shows scheduled picks, flagged as scheduled. The send skips them
+		// until they are published.
 		$ids = PostRoundup::resolve_ids(
 			$attrs,
 			absint( $request->get_param( 'post_id' ) ),
-			(string) $request->get_param( 'uid' )
+			(string) $request->get_param( 'uid' ),
+			true
 		);
 
 		return new WP_REST_Response( PostRoundup::cards( $ids ), 200 );
