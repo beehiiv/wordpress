@@ -8,7 +8,7 @@ const {
 } = require( '../utils/wp-cli' );
 
 /**
- * PRD: requirements/07-newsletter-publishing/5-post-picker-creation/post-roundup-block.prd.md (v1.0)
+ * PRD: requirements/07-newsletter-publishing/5-post-picker-creation/post-roundup-block.prd.md (v1.1)
  *
  * Independent behavioral coverage (qa-e2e-author), written from the PRD's
  * Acceptance Criteria plus the real code at:
@@ -34,6 +34,7 @@ const TEMPLATE_ID = 'tpl_qa_e2e_rr';
 const MOCK_CREATED_ID = 'post_qa_e2e_rr_created';
 
 const created = [];
+const termIds = [];
 let attachmentId = '';
 // Regular posts, oldest to newest.
 const postIds = {};
@@ -282,6 +283,11 @@ test.afterAll( () => {
 			) } ) as $id ) { delete_post_meta( $id, "${ META_POST_ID }" ); wp_delete_post( $id, true ); }'`
 		);
 	}
+	termIds.forEach( ( t ) =>
+		wpCliSafe(
+			`eval 'wp_delete_term( ${ t.cat }, "category" ); wp_delete_term( ${ t.tag }, "post_tag" );'`
+		)
+	);
 	wpCliSafe(
 		`eval 'delete_option( "beehiiv_settings" ); beehiiv_e2e_reset_all();'`
 	);
@@ -328,7 +334,7 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 		}
 	} );
 
-	test( 'a new newsletter opens with one Post Roundup block that the author can still remove', async ( {
+	test( 'AC-007: a new newsletter opens with one Post Roundup block that the author can still remove', async ( {
 		page,
 	} ) => {
 		await loginAsAdmin( page );
@@ -471,11 +477,9 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 				);
 			}, BLOCK );
 
-		// Both picks are stored. The picker decides where a new pick lands.
+		// Each new pick is added at the bottom, so the list follows pick order.
 		const initial = await picked();
-		expect( [ ...initial ].sort() ).toEqual(
-			[ postIds.p1, postIds.p3 ].sort()
-		);
+		expect( initial ).toEqual( [ postIds.p1, postIds.p3 ] );
 		const titleOf = ( postId ) =>
 			postId === postIds.p1 ? 'QA RR Post One' : 'QA RR Post Three';
 
@@ -499,6 +503,169 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 		const swapped = [ initial[ 1 ], initial[ 0 ] ];
 		await expect.poll( picked ).toEqual( swapped );
 		await expect( titles ).toHaveText( swapped.map( titleOf ) );
+	} );
+
+	test( 'AC-014: automatic mode can be limited to chosen categories and tags, and shows every category when none are chosen', async ( {
+		page,
+	} ) => {
+		const rest = await restAsAdmin( page );
+		const ids = JSON.parse(
+			wpEvalWith(
+				{},
+				`$c = wp_insert_term( "QA RR Cat", "category" );
+				$t = wp_insert_term( "QA RR Tag", "post_tag" );
+				echo wp_json_encode( [ "cat" => $c["term_id"], "tag" => $t["term_id"] ] );`
+			)
+		);
+		termIds.push( ids );
+		// Older than every other fixture so the unfiltered "latest" never changes.
+		const catPost = createItem( {
+			title: 'QA RR Cat Post',
+			date: '2025-12-01 10:00:00',
+		} );
+		const tagPost = createItem( {
+			title: 'QA RR Tag Post',
+			date: '2025-12-02 10:00:00',
+		} );
+		wpEvalWith(
+			{ catPost, tagPost, ...ids },
+			`wp_set_post_terms( (int) $a["catPost"], [ (int) $a["cat"] ], "category" );
+			wp_set_post_terms( (int) $a["tagPost"], [ (int) $a["tag"] ], "post_tag" );`
+		);
+
+		const newsletterId = createItem( {
+			title: 'QA RR editor AC-014',
+			type: TYPE,
+			status: 'draft',
+			content: roundupBlock( { mode: 'auto', count: 10, uid: 'ac014' } ),
+		} );
+		const query = async ( extra ) =>
+			(
+				await rest(
+					'GET',
+					`/beehiiv/v1/post-roundup?post_id=${ newsletterId }&mode=auto&count=10&uid=ac014${ extra }`
+				)
+			).body.map( ( c ) => c.title );
+
+		// A fresh uid per query so a frozen list never hides the filter.
+		const none = await rest(
+			'GET',
+			`/beehiiv/v1/post-roundup?post_id=${ newsletterId }&mode=auto&count=10&uid=ac014none`
+		);
+		const noneTitles = none.body.map( ( c ) => c.title );
+		expect( noneTitles[ 0 ] ).toBe( 'QA RR Post Four' );
+		expect( noneTitles ).toContain( 'QA RR Cat Post' );
+		expect( noneTitles ).toContain( 'QA RR Tag Post' );
+
+		expect( await query( `&categories[]=${ ids.cat }` ) ).toEqual( [
+			'QA RR Cat Post',
+		] );
+		const byTag = await rest(
+			'GET',
+			`/beehiiv/v1/post-roundup?post_id=${ newsletterId }&mode=auto&count=10&uid=ac014tag&tags[]=${ ids.tag }`
+		);
+		expect( byTag.body.map( ( c ) => c.title ) ).toEqual( [
+			'QA RR Tag Post',
+		] );
+
+		// Editor: choose the category with the Categories field.
+		await openEditor(
+			page,
+			`/wp-admin/post.php?post=${ newsletterId }&action=edit`
+		);
+		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+		await canvas.locator( `[data-type="${ BLOCK }"]` ).click();
+		await openSettingsSidebar( page );
+		const cards = canvas.locator( '.beehiiv-post-roundup__card' );
+		await expect( cards.first() ).toBeVisible();
+		expect( await cards.count() ).toBeGreaterThan( 2 );
+
+		const field = page.getByRole( 'combobox', { name: 'Categories' } );
+		await field.click();
+		await field.fill( 'QA RR Cat' );
+		await page
+			.getByRole( 'option', { name: 'QA RR Cat', exact: true } )
+			.click();
+		await expect(
+			cards.locator( '.beehiiv-post-roundup__title' )
+		).toHaveText( [ 'QA RR Cat Post' ] );
+	} );
+
+	test( 'AC-015: manual mode lists scheduled posts in the picker, and a still-unpublished scheduled post is skipped at send', async ( {
+		page,
+	} ) => {
+		const scheduled = createItem( {
+			title: 'QA RR Scheduled Post',
+			status: 'future',
+			date: '2099-01-01 10:00:00',
+			excerpt: 'QA RR excerpt scheduled',
+		} );
+		expect( wpCli( `post get ${ scheduled } --field=post_status` ) ).toBe(
+			'future'
+		);
+		const newsletterId = createItem( {
+			title: 'QA RR editor AC-015',
+			type: TYPE,
+			status: 'draft',
+			content: roundupBlock( { mode: 'manual', uid: 'ac015' } ),
+		} );
+
+		await loginAsAdmin( page );
+		await openEditor(
+			page,
+			`/wp-admin/post.php?post=${ newsletterId }&action=edit`
+		);
+		const canvas = page.frameLocator( 'iframe[name="editor-canvas"]' );
+		await canvas.locator( `[data-type="${ BLOCK }"]` ).click();
+		await openSettingsSidebar( page );
+
+		for ( const title of [ 'QA RR Scheduled Post', 'QA RR Post One' ] ) {
+			const search = page
+				.locator( '.beehiiv-post-roundup__picker input[type="search"]' )
+				.first();
+			await search.click();
+			await search.fill( title );
+			await page
+				.locator( '.tenup-content-search-list-item', {
+					hasText: title,
+				} )
+				.first()
+				.click();
+		}
+
+		// Both cards show; the scheduled one is marked.
+		await expect(
+			canvas.locator(
+				'.beehiiv-post-roundup__card .beehiiv-post-roundup__title'
+			)
+		).toHaveText( [ 'QA RR Scheduled Post', 'QA RR Post One' ] );
+		await expect(
+			canvas.locator( '.beehiiv-post-roundup__scheduled' )
+		).toHaveCount( 1 );
+
+		// At send, the unpublished scheduled post is skipped.
+		seed();
+		const rest = await restAsAdmin( page );
+		const res = await rest(
+			'POST',
+			`/wp/v2/${ REST_BASE }/${ newsletterId }`,
+			{
+				status: 'publish',
+				content: roundupBlock( {
+					mode: 'manual',
+					uid: 'ac015',
+					posts: [
+						{ id: Number( scheduled ), type: 'post' },
+						{ id: Number( postIds.p1 ), type: 'post' },
+					],
+				} ),
+				meta: { [ META_SEND ]: '1' },
+			}
+		);
+		expect( res.status ).toBe( 200 );
+		const json = JSON.stringify( creates( getLog() ).pop().body.blocks );
+		expect( json ).toContain( 'QA RR Post One' );
+		expect( json ).not.toContain( 'QA RR Scheduled Post' );
 	} );
 
 	test( 'AC-004: the editor shows the selected posts inside the block as cards with image, linked title, excerpt and Read more', async ( {
