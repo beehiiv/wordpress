@@ -142,7 +142,9 @@ final class PostRoundup {
 	/**
 	 * Keep a scheduled post out of a search unless the searching user wrote it.
 	 *
-	 * Runs only for a search that include_scheduled_in_search() marked with an author.
+	 * Applies only to users who cannot edit other people's posts, such as authors. Editors
+	 * and administrators are never limited, whatever the query asks for. It runs only for a
+	 * search that include_scheduled_in_search() marked with an author.
 	 *
 	 * @param string   $where SQL where clause.
 	 * @param WP_Query $query The query.
@@ -152,7 +154,7 @@ final class PostRoundup {
 	public static function limit_scheduled_to_author( $where, $query ) {
 		$author = $query instanceof WP_Query ? absint( $query->get( 'beehiiv_scheduled_author' ) ) : 0;
 
-		if ( ! $author ) {
+		if ( ! $author || current_user_can( 'edit_others_posts' ) ) {
 			return $where;
 		}
 
