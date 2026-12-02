@@ -591,7 +591,7 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 		).toHaveText( [ 'QA RR Cat Post' ] );
 	} );
 
-	test( 'AC-015: manual mode lists scheduled posts in the picker, and a still-unpublished scheduled post is skipped at send', async ( {
+	test( 'AC-015: manual mode lists scheduled posts in the picker, and a scheduled pick is sent with the newsletter', async ( {
 		page,
 	} ) => {
 		const scheduled = createItem( {
@@ -642,8 +642,11 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 		await expect(
 			canvas.locator( '.beehiiv-post-roundup__scheduled' )
 		).toHaveCount( 1 );
+		await expect(
+			canvas.locator( '.beehiiv-post-roundup__scheduled' )
+		).toContainText( 'sent with the newsletter' );
 
-		// At send, the unpublished scheduled post is skipped.
+		// At send, the scheduled post is sent with the newsletter, in the picked order.
 		seed();
 		const rest = await restAsAdmin( page );
 		const res = await rest(
@@ -665,7 +668,13 @@ test.describe( 'US-001: add a roundup of posts to a newsletter', () => {
 		expect( res.status ).toBe( 200 );
 		const json = JSON.stringify( creates( getLog() ).pop().body.blocks );
 		expect( json ).toContain( 'QA RR Post One' );
-		expect( json ).not.toContain( 'QA RR Scheduled Post' );
+		expect( json ).toContain( 'QA RR Scheduled Post' );
+		expect( json.indexOf( 'QA RR Scheduled Post' ) ).toBeLessThan(
+			json.indexOf( 'QA RR Post One' )
+		);
+		// Its link is the address it will have once published, not a ?p= link.
+		expect( json ).toContain( 'qa-rr-scheduled-post' );
+		expect( json ).not.toMatch( /\?p=\d+/ );
 	} );
 
 	test( 'AC-004: the editor shows the selected posts inside the block as cards with image, linked title, excerpt and Read more', async ( {

@@ -2136,9 +2136,9 @@ class PostRoundupTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * AC-015: the preview shows a scheduled pick, flagged, and the send skips it until it publishes.
+	 * AC-015: a scheduled pick is listed in the preview, flagged, and is sent with the newsletter in the picked order.
 	 */
-	public function test_scheduled_picks_show_in_the_preview_and_are_skipped_at_send_until_published(): void {
+	public function test_scheduled_picks_show_in_the_preview_and_are_sent_with_the_newsletter(): void {
 		do_action( 'rest_api_init' );
 		PostRoundupController::register_routes();
 		$live      = $this->create_article( 'Live story', 1 );
@@ -2162,12 +2162,13 @@ class PostRoundupTest extends WP_UnitTestCase {
 		$this->assertSame( array( $scheduled, $live ), array_column( $cards, 'id' ) );
 		$this->assertSame( array( true, false ), array_column( $cards, 'scheduled' ) );
 
-		// At send, the unpublished scheduled post is skipped.
+		// The send lists the same posts, scheduled one first, as the author picked them.
 		$json = wp_json_encode( $this->convert( $post_id ) );
 		$this->assertStringContainsString( 'Live story', $json );
-		$this->assertStringNotContainsString( 'Scheduled story', $json );
+		$this->assertStringContainsString( 'Scheduled story', $json );
+		$this->assertLessThan( strpos( $json, 'Live story' ), strpos( $json, 'Scheduled story' ) );
 
-		// Once it publishes, the next send includes it, in the picked order.
+		// Publishing it later changes nothing in what is sent.
 		wp_update_post(
 			array(
 				'ID'          => $scheduled,
@@ -2175,8 +2176,58 @@ class PostRoundupTest extends WP_UnitTestCase {
 				'post_date'   => gmdate( 'Y-m-d H:i:s', time() - 60 ),
 			)
 		);
-		$json = wp_json_encode( $this->convert( $post_id ) );
-		$this->assertLessThan( strpos( $json, 'Live story' ), strpos( $json, 'Scheduled story' ) );
+		$this->assertSame( $json, wp_json_encode( $this->convert( $post_id ) ) );
+	}
+
+	/**
+	 * AC-015: a draft, a trashed or a password-protected pick is still left out, scheduled posts or not.
+	 */
+	public function test_manual_picks_still_skip_drafts_and_protected_posts(): void {
+		$scheduled = $this->create_scheduled( 'Scheduled story' );
+		$draft     = $this->create_article( 'Draft story', 1, array( 'post_status' => 'draft' ) );
+		$locked    = $this->create_article( 'Locked story', 2, array( 'post_password' => 'secret' ) );
+		$live      = $this->create_article( 'Live story', 3 );
+		$post_id   = $this->create_newsletter( '' );
+
+		$this->assertSame(
+			array( $scheduled, $live ),
+			PostRoundup::resolve_ids(
+				array(
+					'mode'  => 'manual',
+					'posts' => array(
+						array( 'id' => $scheduled ),
+						array( 'id' => $draft ),
+						array( 'id' => $locked ),
+						array( 'id' => $live ),
+					),
+				),
+				$post_id,
+				'k'
+			)
+		);
+	}
+
+	/**
+	 * AC-015: a scheduled pick links to the address it will have once published.
+	 */
+	public function test_scheduled_pick_links_to_its_future_public_address(): void {
+		$this->set_permalink_structure( '/%postname%/' );
+		$scheduled = $this->create_scheduled( 'Coming soon story' );
+		$card      = PostRoundup::cards( array( $scheduled ) )[0];
+
+		$this->assertStringContainsString( 'coming-soon-story', $card['url'] );
+		$this->assertStringNotContainsString( 'p=', $card['url'] );
+		$this->assertSame( 'future', get_post_status( $scheduled ), 'Building the card does not change the post.' );
+	}
+
+	/**
+	 * Automatic mode never lists a scheduled post: the latest posts are published ones.
+	 */
+	public function test_automatic_mode_never_lists_scheduled_posts(): void {
+		$live = $this->create_article( 'Live story', 1 );
+		$this->create_scheduled( 'Scheduled story' );
+
+		$this->assertSame( array( $live ), PostRoundup::latest_ids( 10, 0 ) );
 	}
 
 	/**
