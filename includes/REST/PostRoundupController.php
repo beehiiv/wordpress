@@ -122,10 +122,13 @@ final class PostRoundupController {
 		];
 
 		// Scheduled picks are listed, flagged as scheduled, and are sent with the newsletter.
-		$ids = PostRoundup::resolve_ids(
-			$attrs,
-			absint( $request->get_param( 'post_id' ) ),
-			(string) $request->get_param( 'uid' )
+		// The preview shows only the scheduled posts the current user may read.
+		$ids = PostRoundup::readable_ids(
+			PostRoundup::resolve_ids(
+				$attrs,
+				absint( $request->get_param( 'post_id' ) ),
+				(string) $request->get_param( 'uid' )
+			)
 		);
 
 		return new WP_REST_Response( PostRoundup::cards( $ids ), 200 );

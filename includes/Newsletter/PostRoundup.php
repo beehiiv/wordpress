@@ -104,14 +104,17 @@ final class PostRoundup {
 	public static function init(): void {
 		add_filter( 'allowed_block_types_all', [ self::class, 'filter_allowed_blocks' ], 10, 2 );
 		add_filter( 'rest_post_search_query', [ self::class, 'include_scheduled_in_search' ], 10, 2 );
+		add_filter( 'posts_where', [ self::class, 'limit_scheduled_to_author' ], 10, 2 );
 	}
 
 	/**
 	 * Let the Post Roundup picker find scheduled posts as well as published ones.
 	 *
 	 * The core post search only lists published posts. The picker asks for scheduled
-	 * ones with one extra request parameter. Only users who can edit other people's posts may
-	 * use it, because WordPress hides a scheduled post from everyone else.
+	 * ones with one extra request parameter. WordPress shows a scheduled post to its author
+	 * and to users who can edit other people's posts, so the same rule applies here: editors
+	 * and administrators find every scheduled post, authors find their own, and users who
+	 * cannot write posts get no scheduled posts.
 	 *
 	 * @param array<string, mixed> $query_args Search query arguments.
 	 * @param WP_REST_Request      $request    REST request.
@@ -122,13 +125,66 @@ final class PostRoundup {
 		if ( ! is_array( $query_args )
 			|| ! $request instanceof WP_REST_Request
 			|| ! rest_sanitize_boolean( $request->get_param( 'beehiiv_scheduled' ) )
-			|| ! current_user_can( 'edit_others_posts' ) ) {
+			|| ! current_user_can( 'edit_posts' ) ) {
 			return $query_args;
 		}
 
 		$query_args['post_status'] = [ 'publish', 'future' ];
 
+		if ( ! current_user_can( 'edit_others_posts' ) ) {
+			// Read by limit_scheduled_to_author(): published posts of anyone, scheduled posts of this user only.
+			$query_args['beehiiv_scheduled_author'] = get_current_user_id();
+		}
+
 		return $query_args;
+	}
+
+	/**
+	 * Keep a scheduled post out of a search unless the searching user wrote it.
+	 *
+	 * Runs only for a search that include_scheduled_in_search() marked with an author.
+	 *
+	 * @param string   $where SQL where clause.
+	 * @param WP_Query $query The query.
+	 * @return string
+	 * @since x.x.x
+	 */
+	public static function limit_scheduled_to_author( $where, $query ) {
+		$author = $query instanceof WP_Query ? absint( $query->get( 'beehiiv_scheduled_author' ) ) : 0;
+
+		if ( ! $author ) {
+			return $where;
+		}
+
+		global $wpdb;
+
+		return $where . $wpdb->prepare(
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names come from $wpdb.
+			" AND ( {$wpdb->posts}.post_status <> 'future' OR {$wpdb->posts}.post_author = %d )",
+			$author
+		);
+	}
+
+	/**
+	 * Drop scheduled posts the current user may not read.
+	 *
+	 * Used for the editor preview, so a crafted request cannot show the title of someone
+	 * else's scheduled post. The send step does not use it: a newsletter that goes out on
+	 * a schedule runs with no signed-in user, and its picks were made in the editor.
+	 *
+	 * @param int[] $ids Post IDs.
+	 * @return int[]
+	 * @since x.x.x
+	 */
+	public static function readable_ids( array $ids ): array {
+		return array_values(
+			array_filter(
+				$ids,
+				static function ( $id ) {
+					return 'future' !== get_post_status( (int) $id ) || current_user_can( 'read_post', (int) $id );
+				}
+			)
+		);
 	}
 
 	/**
