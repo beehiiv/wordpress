@@ -2259,19 +2259,156 @@ class PostRoundupTest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * AC-015: only users who can edit other people's posts get scheduled posts from the search.
+	 * Search the picker's post search as the current user and return the IDs it lists.
+	 *
+	 * @param string $term   Search term.
+	 * @param bool   $asking Whether the request asks for scheduled posts too.
+	 * @return int[]
 	 */
-	public function test_scheduled_search_needs_the_ability_to_edit_other_peoples_posts(): void {
+	private function picker_search_ids( string $term, bool $asking = true ): array {
+		do_action( 'rest_api_init' );
 		$request = new WP_REST_Request( 'GET', '/wp/v2/search' );
-		$request->set_param( 'beehiiv_scheduled', '1' );
-		$args = array( 'post_status' => 'publish' );
+		$params  = array(
+			'search'  => $term,
+			'type'    => 'post',
+			'subtype' => 'post',
+		);
 
-		foreach ( array( 'subscriber', 'contributor', 'author' ) as $role ) {
-			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
-			$this->assertSame( $args, PostRoundup::include_scheduled_in_search( $args, $request ), "A {$role} gets no scheduled posts." );
+		if ( $asking ) {
+			$params['beehiiv_scheduled'] = 1;
 		}
 
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$this->assertSame( array( 'publish', 'future' ), PostRoundup::include_scheduled_in_search( $args, $request )['post_status'] );
+		$request->set_query_params( $params );
+
+		return array_map( 'intval', array_column( rest_do_request( $request )->get_data(), 'id' ) );
+	}
+
+	/**
+	 * AC-015: an author finds their own scheduled posts in the picker, and published posts of anyone.
+	 */
+	public function test_an_author_finds_their_own_scheduled_posts_but_not_other_peoples(): void {
+		$author   = self::factory()->user->create( array( 'role' => 'author' ) );
+		$editor   = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$mine     = $this->create_article(
+			'Quokka mine scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ),
+				'post_author' => $author,
+			)
+		);
+		$theirs   = $this->create_article(
+			'Quokka theirs scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ),
+				'post_author' => $editor,
+			)
+		);
+		$live     = $this->create_article( 'Quokka live story', 2, array( 'post_author' => $editor ) );
+		$mine_pub = $this->create_article( 'Quokka mine published', 3, array( 'post_author' => $author ) );
+
+		wp_set_current_user( $author );
+		$found = $this->picker_search_ids( 'Quokka' );
+
+		$this->assertEqualsCanonicalizing( array( $mine, $live, $mine_pub ), $found );
+		$this->assertNotContains( $theirs, $found, 'Another author\'s scheduled post stays hidden.' );
+
+		// Without asking for scheduled posts, only published ones are listed.
+		$this->assertEqualsCanonicalizing( array( $live, $mine_pub ), $this->picker_search_ids( 'Quokka', false ) );
+	}
+
+	/**
+	 * AC-015: editors and administrators find every scheduled post.
+	 */
+	public function test_editors_and_administrators_find_every_scheduled_post(): void {
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$mine   = $this->create_article(
+			'Wombat author scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ),
+				'post_author' => $author,
+			)
+		);
+
+		foreach ( array( 'editor', 'administrator' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			$this->assertContains( $mine, $this->picker_search_ids( 'Wombat' ), "A {$role} finds it." );
+		}
+	}
+
+	/**
+	 * AC-015: users who cannot write posts, and contributors, get no scheduled posts from the search.
+	 */
+	public function test_contributors_and_subscribers_get_no_scheduled_posts_from_the_search(): void {
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$sched  = $this->create_article(
+			'Numbat scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ),
+				'post_author' => $author,
+			)
+		);
+		$live   = $this->create_article( 'Numbat live', 2 );
+
+		foreach ( array( 'contributor', 'subscriber' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			$found = $this->picker_search_ids( 'Numbat' );
+			$this->assertNotContains( $sched, $found, "A {$role} does not find a scheduled post." );
+			$this->assertContains( $live, $found, "A {$role} still finds published posts." );
+		}
+	}
+
+	/**
+	 * AC-015: the preview hides a scheduled post the current user may not read, even when asked for by ID.
+	 */
+	public function test_the_preview_hides_other_peoples_scheduled_posts(): void {
+		do_action( 'rest_api_init' );
+		PostRoundupController::register_routes();
+		$author  = self::factory()->user->create( array( 'role' => 'author' ) );
+		$editor  = self::factory()->user->create( array( 'role' => 'editor' ) );
+		$when    = gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS );
+		$mine    = $this->create_article(
+			'Mine scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => $when,
+				'post_author' => $author,
+			)
+		);
+		$theirs  = $this->create_article(
+			'Theirs scheduled',
+			1,
+			array(
+				'post_status' => 'future',
+				'post_date'   => $when,
+				'post_author' => $editor,
+			)
+		);
+		$live    = $this->create_article( 'Live story', 2 );
+		$post_id = $this->create_newsletter( '', array( 'post_author' => $author ) );
+
+		$ask = function ( int $user ) use ( $post_id, $mine, $theirs, $live ) {
+			wp_set_current_user( $user );
+			$request = new WP_REST_Request( 'GET', '/beehiiv/v1/post-roundup' );
+			$request->set_query_params(
+				array(
+					'post_id' => $post_id,
+					'mode'    => 'manual',
+					'ids'     => array( $mine, $theirs, $live ),
+				)
+			);
+			return array_column( rest_do_request( $request )->get_data(), 'id' );
+		};
+
+		$this->assertSame( array( $mine, $live ), $ask( $author ), 'An author sees their own scheduled post, not the editor\'s.' );
+		$this->assertSame( array( $mine, $theirs, $live ), $ask( $editor ), 'An editor sees all of them.' );
 	}
 }
