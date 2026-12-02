@@ -8,7 +8,7 @@ Your beehiiv newsletters, launched straight from the WordPress editor.
 -   [Composer](https://getcomposer.org/)
 -   [Docker](https://www.docker.com/) — only if you use wp-env
 -   **PHP 8.4.27** for the default development environment (`mise install` uses `mise.toml`)
--   The plugin declares compatibility with **WordPress 6.5+** and **PHP 7.4+** (see `beehiiv.php`); use a supported, patched PHP runtime for development and hosting
+-   The plugin declares compatibility with **WordPress 6.8+** and **PHP 7.4+** (see `beehiiv.php`); use a supported, patched PHP runtime for development and hosting
 
 ## Development environments
 
