@@ -2342,6 +2342,26 @@ class PostRoundupTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * AC-015: the author limit never applies to editors and administrators, even if the query carries the marker.
+	 */
+	public function test_the_author_limit_never_applies_to_editors_and_administrators(): void {
+		$author = self::factory()->user->create( array( 'role' => 'author' ) );
+		$where  = ' AND 1=1';
+
+		foreach ( array( 'editor', 'administrator' ) as $role ) {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => $role ) ) );
+			$query = new WP_Query( array( 'beehiiv_scheduled_author' => $author ) );
+			$this->assertSame( $where, PostRoundup::limit_scheduled_to_author( $where, $query ), "A {$role} is not limited." );
+		}
+
+		wp_set_current_user( $author );
+		$query = new WP_Query( array( 'beehiiv_scheduled_author' => $author ) );
+		$this->assertStringContainsString( 'post_author', PostRoundup::limit_scheduled_to_author( $where, $query ), 'An author is limited to their own.' );
+
+		$this->assertSame( $where, PostRoundup::limit_scheduled_to_author( $where, new WP_Query() ), 'A query without the marker is untouched.' );
+	}
+
+	/**
 	 * AC-015: users who cannot write posts, and contributors, get no scheduled posts from the search.
 	 */
 	public function test_contributors_and_subscribers_get_no_scheduled_posts_from_the_search(): void {
