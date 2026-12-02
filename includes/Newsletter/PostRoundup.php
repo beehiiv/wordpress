@@ -290,10 +290,11 @@ final class PostRoundup {
 	 * Keep only posts a roundup may list, in the given order.
 	 *
 	 * Drafts, trashed, deleted, password-protected and non-regular posts are skipped.
+	 * Scheduled posts count only when asked for, which is how a manual pick is listed.
 	 *
 	 * @param int[] $ids               Candidate post IDs.
 	 * @param int   $exclude_id        Newsletter post ID.
-	 * @param bool  $include_scheduled Whether scheduled posts count as available (the editor preview).
+	 * @param bool  $include_scheduled Whether scheduled posts count as available.
 	 * @return int[]
 	 * @since x.x.x
 	 */
@@ -318,24 +319,20 @@ final class PostRoundup {
 	/**
 	 * Post IDs a block lists. Shared by the editor preview and the send step.
 	 *
+	 * In manual mode every pick is listed, scheduled posts included: the newsletter
+	 * is sent with them, and they must be live by the time the email goes out.
 	 * In automatic mode a list frozen at send time is used when one exists for the
-	 * block and still matches its count; otherwise the latest posts are queried.
+	 * block and still matches its count; otherwise the latest published posts are queried.
 	 *
 	 * @param array<string, mixed> $attrs   Block attributes.
 	 * @param int                  $post_id Newsletter post ID.
 	 * @param string               $key     Snapshot key of the block.
-	 * @param bool                 $include_scheduled Whether scheduled picks are listed (the editor preview only).
 	 * @return int[]
 	 * @since x.x.x
 	 */
-	public static function resolve_ids(
-		array $attrs,
-		int $post_id,
-		string $key,
-		bool $include_scheduled = false
-	): array {
+	public static function resolve_ids( array $attrs, int $post_id, string $key ): array {
 		if ( self::MODE_MANUAL === self::mode( $attrs ) ) {
-			return self::available_ids( self::picked_ids( $attrs ), $post_id, $include_scheduled );
+			return self::available_ids( self::picked_ids( $attrs ), $post_id, true );
 		}
 
 		$count      = self::clamp_count( $attrs['count'] ?? self::DEFAULT_COUNT );
@@ -371,6 +368,23 @@ final class PostRoundup {
 	}
 
 	/**
+	 * The post's public link. A scheduled post gets the link it will have once published,
+	 * so the link in the email opens as soon as the post goes live.
+	 *
+	 * @param WP_Post $post Post.
+	 * @return string
+	 * @since x.x.x
+	 */
+	private static function permalink( WP_Post $post ): string {
+		if ( 'future' === $post->post_status ) {
+			$post              = clone $post;
+			$post->post_status = 'publish';
+		}
+
+		return (string) get_permalink( $post );
+	}
+
+	/**
 	 * Card data for posts, for the editor preview and the send step.
 	 *
 	 * @param int[] $ids Post IDs.
@@ -394,7 +408,7 @@ final class PostRoundup {
 			$cards[] = [
 				'id'           => $post->ID,
 				'title'        => self::plain_text( get_the_title( $post ) ),
-				'url'          => (string) get_permalink( $post ),
+				'url'          => self::permalink( $post ),
 				'excerpt'      => trim(
 					html_entity_decode( wp_strip_all_tags( get_the_excerpt( $post ) ), ENT_QUOTES, 'UTF-8' )
 				),

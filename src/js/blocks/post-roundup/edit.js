@@ -284,9 +284,13 @@ function PostCard( {
 			<div className="beehiiv-post-roundup__body">
 				{ card.scheduled && (
 					<p className="beehiiv-post-roundup__scheduled">
-						{ __(
-							'Scheduled. Skipped at send if not published by then.',
-							'beehiiv'
+						{ sprintf(
+							/* translators: %s: the date the post is scheduled for. */
+							__(
+								'Scheduled for %s. It is sent with the newsletter, so publish it before the email goes out or its link will not open.',
+								'beehiiv'
+							),
+							card.date
 						) }
 					</p>
 				) }

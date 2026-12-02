@@ -121,13 +121,11 @@ final class PostRoundupController {
 			'tags'       => array_map( 'absint', (array) $request->get_param( 'tags' ) ),
 		];
 
-		// The preview also shows scheduled picks, flagged as scheduled. The send skips them
-		// until they are published.
+		// Scheduled picks are listed, flagged as scheduled, and are sent with the newsletter.
 		$ids = PostRoundup::resolve_ids(
 			$attrs,
 			absint( $request->get_param( 'post_id' ) ),
-			(string) $request->get_param( 'uid' ),
-			true
+			(string) $request->get_param( 'uid' )
 		);
 
 		return new WP_REST_Response( PostRoundup::cards( $ids ), 200 );
