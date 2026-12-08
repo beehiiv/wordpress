@@ -1,7 +1,9 @@
 const { test, expect } = require( '@playwright/test' );
 const { loginAsAdmin, loginAs } = require( '../utils/auth' );
+const { openPostEditor } = require( '../utils/editor' );
 const {
 	wpCli,
+	wpCliSafe,
 	ensurePluginActive,
 	ensurePrettyPermalinks,
 	ensureActiveTheme,
@@ -198,12 +200,12 @@ test.describe( 'Gated Content block', () => {
 		// The content can be selected and reached again.
 		expect(
 			await locked.evaluate(
-				( el ) => window.getComputedStyle( el ).userSelect
+				( el ) => window.window.getComputedStyle( el ).userSelect
 			)
 		).not.toBe( 'none' );
 		expect(
 			await locked.evaluate(
-				( el ) => window.getComputedStyle( el ).pointerEvents
+				( el ) => window.window.getComputedStyle( el ).pointerEvents
 			)
 		).not.toBe( 'none' );
 	} );
@@ -227,9 +229,9 @@ test.describe( 'Gated Content block', () => {
 
 		const locked = page.locator( '.beehiiv-gated-content__locked' );
 		const box = await locked.evaluate( ( el ) => ( {
-			maxHeight: window.getComputedStyle( el ).maxHeight,
-			filter: window.getComputedStyle( el ).filter,
-			overflow: window.getComputedStyle( el ).overflow,
+			maxHeight: window.window.getComputedStyle( el ).maxHeight,
+			filter: window.window.getComputedStyle( el ).filter,
+			overflow: window.window.getComputedStyle( el ).overflow,
 			client: el.clientHeight,
 			scroll: el.scrollHeight,
 			fade: window.getComputedStyle( el, '::after' ).backgroundImage,
@@ -334,5 +336,135 @@ test.describe( 'Gated Content block', () => {
 			page.locator( '.beehiiv-gated-content__locked' )
 		).not.toHaveAttribute( 'inert', /.*/ );
 		await expect( page.getByText( 'L-LOCKED' ) ).toBeVisible();
+	} );
+} );
+
+/**
+ * The editor warns when a gated block has no form ID of its own and the
+ * settings page has no default one: readers would see the full content.
+ * Not tied to a PRD acceptance criterion yet.
+ *
+ * The default form ID reaches the block through its own script data, so the
+ * warning also has to work on a page, where the shared post editor config is
+ * not printed.
+ */
+test.describe( 'Gated Content block: missing form ID notice', () => {
+	const OPTION = 'beehiiv_settings';
+	const NOTICE = '.beehiiv-gated-content__form-id-notice';
+	let savedOption = null;
+
+	function setDefaultFormId( value ) {
+		wpCli(
+			`eval '$o = get_option( "${ OPTION }", array() ); $o["gate_form_id"] = "${ value }"; update_option( "${ OPTION }", $o );'`
+		);
+	}
+
+	async function selectGatedBlock( page ) {
+		await page.evaluate( () => {
+			const { select, dispatch } = window.wp.data;
+			const block = select( 'core/block-editor' )
+				.getBlocks()
+				.find( ( b ) => b.name === 'beehiiv/gated-content' );
+			dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+			dispatch( 'core/interface' ).enableComplementaryArea(
+				'core/edit-post',
+				'edit-post/block'
+			);
+		} );
+		await expect( page.getByLabel( 'Subscribe form ID' ) ).toBeVisible();
+	}
+
+	test.beforeAll( () => {
+		ensurePluginActive();
+		ensurePrettyPermalinks();
+		ensureActiveTheme();
+		savedOption = wpCliSafe( `option get ${ OPTION } --format=json` );
+	} );
+
+	test.afterAll( () => {
+		if ( savedOption ) {
+			wpCli(
+				`option update ${ OPTION } '${ savedOption }' --format=json`
+			);
+		} else {
+			wpCliSafe( `option delete ${ OPTION }` );
+		}
+		createdPostIds.forEach( ( id ) =>
+			wpCli( `post delete ${ id } --force` )
+		);
+	} );
+
+	test.beforeEach( async ( { page } ) => {
+		setDefaultFormId( '' );
+		await loginAsAdmin( page );
+	} );
+
+	test( 'the notice shows, with space below it, when no form ID is set anywhere', async ( {
+		page,
+	} ) => {
+		const id = createPost( 'Notice empty', gatedBlock( '', 'N1' ) );
+		await openPostEditor( page, id );
+		await selectGatedBlock( page );
+
+		const notice = page.locator( NOTICE );
+		await expect( notice ).toBeVisible();
+		await expect( notice ).toContainText( 'No form ID is set' );
+		await expect(
+			notice.evaluate(
+				( el ) => window.getComputedStyle( el ).marginBottom
+			)
+		).resolves.toBe( '16px' );
+		await expect( page.getByLabel( 'Subscribe form ID' ) ).toHaveAttribute(
+			'placeholder',
+			''
+		);
+	} );
+
+	test( 'the notice is hidden when the settings page has a default form ID', async ( {
+		page,
+	} ) => {
+		setDefaultFormId( 'form_e2e_default' );
+		const id = createPost( 'Notice default', gatedBlock( '', 'N2' ) );
+		await openPostEditor( page, id );
+		await selectGatedBlock( page );
+
+		await expect( page.locator( NOTICE ) ).toHaveCount( 0 );
+		await expect( page.getByLabel( 'Subscribe form ID' ) ).toHaveAttribute(
+			'placeholder',
+			'form_e2e_default'
+		);
+	} );
+
+	test( 'the notice goes away when the block gets its own form ID', async ( {
+		page,
+	} ) => {
+		const id = createPost( 'Notice own', gatedBlock( '', 'N3' ) );
+		await openPostEditor( page, id );
+		await selectGatedBlock( page );
+		await expect( page.locator( NOTICE ) ).toBeVisible();
+
+		await page.getByLabel( 'Subscribe form ID' ).fill( 'form_e2e_own' );
+		await expect( page.locator( NOTICE ) ).toHaveCount( 0 );
+
+		await page.getByLabel( 'Subscribe form ID' ).fill( '' );
+		await expect( page.locator( NOTICE ) ).toBeVisible();
+	} );
+
+	test( 'the notice works on a page, not only on posts', async ( {
+		page,
+	} ) => {
+		const id = createPost( 'Notice page', gatedBlock( '', 'N4' ), 'page' );
+		await openPostEditor( page, id );
+		await selectGatedBlock( page );
+		await expect( page.locator( NOTICE ) ).toBeVisible();
+
+		setDefaultFormId( 'form_e2e_default' );
+		await openPostEditor( page, id );
+		await selectGatedBlock( page );
+		await expect( page.locator( NOTICE ) ).toHaveCount( 0 );
+		await expect( page.getByLabel( 'Subscribe form ID' ) ).toHaveAttribute(
+			'placeholder',
+			'form_e2e_default'
+		);
 	} );
 } );
