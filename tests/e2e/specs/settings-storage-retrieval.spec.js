@@ -47,6 +47,9 @@ const EXPECTED_KEYS = [
 	'publications',
 	// Added by the required-template setting (Publication and Template Configuration).
 	'requireTemplateChoice',
+	// Added by the Newsletters content type (the types beehiiv supports in the editor).
+	'supportedPostTypes',
+	'newsletterPostType',
 ].sort();
 
 let fixturePostId;
