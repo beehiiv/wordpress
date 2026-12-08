@@ -3,3 +3,8 @@
 	border-radius: 6px;
 	padding: 16px 18px;
 }
+
+// Keep the missing form ID notice off the form ID field below it.
+.beehiiv-gated-content__form-id-notice.components-notice {
+	margin: 0 0 16px;
+}

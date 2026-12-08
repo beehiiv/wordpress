@@ -15,6 +15,15 @@ import {
 import { useBeehiivEditorConfig } from '../../editor/post-settings/hooks/use-beehiiv-editor-config';
 import renderSettingsLinkMessage from '../../editor/post-settings/utils/render-settings-link-message';
 
+// The default form ID travels with this block's own script, so it is there on
+// every post type. When it is missing the default is unknown: show no warning.
+const getGateData = () =>
+	typeof window !== 'undefined' &&
+	window.beehiivGatedContent &&
+	typeof window.beehiivGatedContent === 'object'
+		? window.beehiivGatedContent
+		: null;
+
 const DIVIDER_BLOCK = 'beehiiv/gated-content-divider';
 
 // A new gated block starts with a preview paragraph, the divider, and a gated
@@ -26,8 +35,9 @@ const TEMPLATE = [
 ];
 
 export default function Edit( { attributes, setAttributes } ) {
-	const { settingsUrl, hasPublication, gateFormId } =
-		useBeehiivEditorConfig();
+	const { settingsUrl, hasPublication } = useBeehiivEditorConfig();
+	const gateData = getGateData();
+	const gateFormId = gateData?.gateFormId ?? '';
 	const { formId, headline, text, cardBackgroundColor, cardTextColor } =
 		attributes;
 
@@ -48,6 +58,18 @@ export default function Edit( { attributes, setAttributes } ) {
 									'beehiiv'
 								),
 								settingsUrl
+							) }
+						</Notice>
+					) }
+					{ gateData && ! formId && ! gateFormId && (
+						<Notice
+							status="warning"
+							isDismissible={ false }
+							className="beehiiv-gated-content__form-id-notice"
+						>
+							{ __(
+								'No form ID is set here or on the beehiiv settings page. Readers see the full content until you add one.',
+								'beehiiv'
 							) }
 						</Notice>
 					) }
