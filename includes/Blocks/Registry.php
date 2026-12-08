@@ -93,7 +93,8 @@ final class Registry {
 		wp_add_inline_script(
 			$handle,
 			'window.beehiivGatedContent = ' . wp_json_encode(
-				[ 'gateFormId' => Options::get_gate_settings()['form_id'] ]
+				[ 'gateFormId' => Options::get_gate_settings()['form_id'] ],
+				JSON_HEX_TAG | JSON_HEX_AMP
 			) . ';',
 			'before'
 		);
