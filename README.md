@@ -237,6 +237,13 @@ On every pull request (and pushes to `main` / `master`), [`.github/workflows/lin
 
 The pinned PHPCompatibility **9.3.5** rules provide partial static checks and predate PHP 8. They do not cover all PHP 8 changes or replace runtime and PHPUnit coverage on the target versions.
 
+### WordPress release candidate and Plugin Check
+
+Two more checks run beside lint and tests. Neither edits the `Test` or `Lint` workflows.
+
+- **WordPress RC** ([`.github/workflows/wp-rc.yml`](.github/workflows/wp-rc.yml)) runs the PHPUnit tests on PHP 8.4 against the newest WordPress release candidate, on every pull request and every Monday at 06:00 UTC. `scripts/find-wp-rc.js` finds the candidate from the WordPress.org version check API. When there is no candidate, the test job is skipped. A failure here is a **warning only**: do not add `PHPUnit (WP release candidate)` to the required status checks. Run the lookup yourself with `node scripts/find-wp-rc.js`, and pin a local environment to the result with `npm run env:set-version -- --wp=<version>`.
+- **Plugin Check** ([`.github/workflows/plugin-check.yml`](.github/workflows/plugin-check.yml)) builds the release archive with `npm run build:zip`, unpacks it, and runs the official [Plugin Check action](https://github.com/WordPress/plugin-check-action) on those files. Plugin Check **errors fail the check**. Warnings are listed and never fail it.
+
 ## Releasing (maintainers)
 
 Only accounts with commit access to the WordPress.org `beehiiv` plugin can publish releases and asset updates.
