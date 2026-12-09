@@ -118,6 +118,31 @@ class BlockConverterGroupTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A Columns block inside a Group is omitted, because a beehiiv section cannot hold columns.
+	 */
+	public function test_columns_inside_group_is_omitted_with_its_content(): void {
+		$column  = static function ( string $text ): string {
+			return "<!-- wp:column -->\n<div class=\"wp-block-column\"><!-- wp:paragraph -->\n"
+				. "<p>{$text}</p>\n<!-- /wp:paragraph --></div>\n<!-- /wp:column -->";
+		};
+		$columns = "<!-- wp:columns -->\n<div class=\"wp-block-columns\">"
+			. $column( 'Left' ) . $column( 'Right' )
+			. "</div>\n<!-- /wp:columns -->";
+		$post    = $this->create_post(
+			$this->group( $this->paragraph( 'Top' ) . $columns . $this->paragraph( 'Last' ) ) . $columns
+		);
+
+		$blocks = BlockConverter::convert_supported_blocks( $post, true );
+
+		$this->assertSame( array( 'section', 'columns' ), array_column( $blocks, 'type' ) );
+		$this->assertSame(
+			array( 'paragraph', 'paragraph' ),
+			array_column( $blocks[0]['blocks'], 'type' )
+		);
+		$this->assertStringNotContainsString( 'Left', wp_json_encode( $blocks[0] ) );
+	}
+
+	/**
 	 * AC-010: a Group inside a Group is omitted, because a beehiiv section cannot hold a section.
 	 */
 	public function test_nested_group_is_omitted_with_its_content(): void {

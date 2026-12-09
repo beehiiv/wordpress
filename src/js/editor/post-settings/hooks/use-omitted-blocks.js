@@ -50,6 +50,22 @@ function isGroupInsideGroup( block, ancestors ) {
 }
 
 /**
+ * Whether a Columns or Media & Text block sits inside a Group block.
+ *
+ * beehiiv sections cannot hold columns, so the block is omitted.
+ *
+ * @param {WPBlock}         block     Block being visited.
+ * @param {BlockAncestor[]} ancestors Root-to-parent chain for the block.
+ * @return {boolean} True when the block is a columns layout inside a Group.
+ */
+function isColumnsInsideGroup( block, ancestors ) {
+	return (
+		[ 'core/columns', 'core/media-text' ].includes( block.name ) &&
+		ancestors.some( ( ancestor ) => 'core/group' === ancestor.name )
+	);
+}
+
+/**
  * Collect client IDs for blocks omitted from the newsletter.
  *
  * @param {WPBlock[]} blocks Parsed top-level blocks.
@@ -67,7 +83,8 @@ export function collectOmittedBlockClientIds( blocks ) {
 		for ( const block of blockList ) {
 			if (
 				isOmittedFromNewsletter( block ) ||
-				isGroupInsideGroup( block, ancestors )
+				isGroupInsideGroup( block, ancestors ) ||
+				isColumnsInsideGroup( block, ancestors )
 			) {
 				targets.add(
 					resolveOmittedBlockTarget( ancestors, block.clientId )

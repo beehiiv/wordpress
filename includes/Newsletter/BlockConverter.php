@@ -42,7 +42,9 @@ defined( 'ABSPATH' ) || exit;
  *
  * - `core/group` — `convert_group_block()` (beehiiv `section` block holding the converted inner
  *   blocks; only for posts whose first sync used sections, see `PostSettingsBuilder`; a Group
- *   inside a Group is omitted because beehiiv sections cannot hold sections)
+ *   inside a Group is omitted because beehiiv sections cannot hold sections; a Columns or
+ *   Media & Text block inside a Group is omitted too, because beehiiv sections cannot hold
+ *   columns)
  *
  * `core/group` is skipped at the top level for posts first synced before section support.
  * A `core/columns` block with more than 3 columns is omitted. A `core/columns` block
@@ -100,6 +102,8 @@ final class BlockConverter {
 	 * @param WP_Post                          $post_object                Post object.
 	 * @param bool                             $is_send_newsletter_snippet Whether snippet mode is enabled.
 	 * @param bool                             $convert_groups             Whether Group blocks become sections.
+	 * @param bool                             $inside_section             Whether the blocks go inside a beehiiv
+	 *                                                                      section, which cannot hold columns.
 	 * @return array<int, array<string, mixed>>
 	 * @since 1.0.0
 	 */
@@ -107,7 +111,8 @@ final class BlockConverter {
 		array $wp_blocks,
 		WP_Post $post_object,
 		bool $is_send_newsletter_snippet,
-		bool $convert_groups = false
+		bool $convert_groups = false,
+		bool $inside_section = false
 	): array {
 		$beehiiv_blocks = [];
 
@@ -134,6 +139,11 @@ final class BlockConverter {
 			}
 
 			if ( ! SupportedBlocks::is_supported( $block_name, $is_send_newsletter_snippet ) ) {
+				continue;
+			}
+
+			// A beehiiv section cannot hold a columns block, so these are omitted with their contents.
+			if ( $inside_section && in_array( $block_name, [ 'core/columns', 'core/media-text' ], true ) ) {
 				continue;
 			}
 
@@ -170,7 +180,8 @@ final class BlockConverter {
 	 * The Group's inner blocks are converted with the same rules as top-level blocks and
 	 * placed in the section in their original order. A Group nested inside a Group is
 	 * omitted with its inner blocks, because a beehiiv section cannot hold another section
-	 * and sending one makes beehiiv reject the whole post. The Group's background colour, text
+	 * and sending one makes beehiiv reject the whole post. A Columns or Media & Text block inside
+	 * the Group is omitted for the same reason: a section cannot hold a columns block. The Group's background colour, text
 	 * colour, padding, margin and border go in the section's `visual_settings`; every other setting is
 	 * left at beehiiv defaults. Returns an empty array when no inner block converts, so no empty section
 	 * is sent. Snippet-only blocks are omitted inside a section.
@@ -185,7 +196,8 @@ final class BlockConverter {
 			$wp_block['innerBlocks'] ?? [],
 			$post_object,
 			false,
-			false
+			false,
+			true
 		);
 
 		if ( empty( $inner_blocks ) ) {
