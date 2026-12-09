@@ -81,10 +81,19 @@ jobs:
         run: npm run env:stop
 
   e2e:
-    name: E2E tests
+    name: "E2E tests (shard ${{ matrix.shard }}/4)"
     # Playwright does not support Ubuntu 26.04, which ubuntu-latest now uses.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
+
+    # Each shard runs on its own runner with its own wp-env tests environment,
+    # so playwright.config.js can keep one worker per environment while the
+    # specs are split across jobs. Playwright assigns every spec file to
+    # exactly one shard.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
 
     steps:
       - name: Checkout
@@ -133,13 +142,13 @@ jobs:
         run: npm run env:start
 
       - name: Run Playwright E2E tests
-        run: npx playwright test
+        run: npx playwright test --shard=${{ matrix.shard }}/4
 
       - name: Upload Playwright report on failure
         if: failure() && hashFiles('tests/e2e/test-results/**') != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-shard-${{ matrix.shard }}
           path: tests/e2e/test-results
           retention-days: 7
 
