@@ -1522,4 +1522,151 @@ test.describe( 'Test Email Send (PRD-06.5)', () => {
 			'leftover test draft may still be in beehiiv'
 		);
 	} );
+
+	// ----- AC-026 / AC-027: linked Preview draft ------------------------------
+
+	test( 'AC-026: right after an email preview, without reloading, Send test email tests the linked draft the preview created', async ( {
+		page,
+	} ) => {
+		const postId = createPost( { title: 'AC-026 post' } );
+		const previewHtml = '<html><body><h1>AC-026 preview</h1></body></html>';
+		mockBeehiivPosts( {
+			get: {
+				status: 200,
+				body: {
+					data: {
+						id: TMP_ID,
+						content: { free: { email: previewHtml } },
+					},
+				},
+			},
+		} );
+		await loginAsAdmin( page );
+		await openBeehiivPanel( page, postId );
+		php( 'beehiiv_e2e_clear_http_log();' );
+
+		// Run the real email preview, which creates the linked beehiiv draft.
+		const previewResponse = page.waitForResponse(
+			( res ) =>
+				res.url().includes( 'beehiiv/v1/email-preview' ) &&
+				res.request().method() === 'POST',
+			{ timeout: 40000 }
+		);
+		await page
+			.getByRole( 'button', { name: 'Preview email', exact: true } )
+			.click();
+		expect( ( await previewResponse ).status() ).toBe( 200 );
+		const dialog = page.getByRole( 'dialog', { name: 'Email preview' } );
+		await expect( dialog.locator( 'iframe' ) ).toBeVisible();
+		await page.keyboard.press( 'Escape' );
+		await expect( dialog ).toHaveCount( 0 );
+
+		// The preview linked a draft; the post and the newsletter are both drafts.
+		const state = phpJson( `
+			echo wp_json_encode( [
+				"post_status" => get_post_status( ${ postId } ),
+				"beehiiv_id"  => get_post_meta( ${ postId }, "_beehiiv_post_id", true ),
+				"state"       => get_post_meta( ${ postId }, "_beehiiv_post_state", true ),
+			] );
+		` );
+		expect( state ).toEqual( {
+			post_status: 'draft',
+			beehiiv_id: TMP_ID,
+			state: 'draft',
+		} );
+
+		// No reload: the same editor page, straight to Send test email.
+		await expect( testEmailSection( page ) ).not.toContainText(
+			"newsletter was already sent, so it can't send a test email"
+		);
+		await expectSendEnabled( page );
+		php( 'beehiiv_e2e_clear_http_log();' );
+		const res = await sendFromUi( page, 'after-preview@example.com' );
+		expect( res.status() ).toBe( 200 );
+		await expect( testEmailSection( page ) ).toContainText(
+			'Test email sent.'
+		);
+
+		// Tested the linked draft itself: no temporary draft, no delete.
+		const calls = beehiivPostCalls( readHttpLog() );
+		expect( calls.map( ( c ) => c.mock ) ).toEqual( [ 'test_sends' ] );
+		expect( calls[ 0 ].url ).toContain(
+			`/publications/${ PUB }/posts/${ TMP_ID }/test_sends`
+		);
+		expect( calls[ 0 ].body.recipient_emails ).toEqual( [
+			'after-preview@example.com',
+		] );
+
+		// The linked draft is left exactly as the preview made it.
+		expect( readNewsletterMeta( postId )._beehiiv_post_id ).toBe( TMP_ID );
+		expect(
+			phpJson(
+				`echo wp_json_encode( get_post_meta( ${ postId }, "_beehiiv_post_state", true ) );`
+			)
+		).toBe( 'draft' );
+	} );
+
+	test( 'AC-027: a linked draft never triggers the "already sent" message, in the editor or on the server; a really sent newsletter still does', async ( {
+		page,
+	} ) => {
+		// A linked Preview draft, even with a stale past send time stored.
+		const draftLinked = createPost( {
+			title: 'AC-027 linked draft',
+			meta: {
+				_beehiiv_post_id: LINKED_ID,
+				_beehiiv_post_state: 'draft',
+				_beehiiv_scheduled_at: isoUtc( -2 * 86400 ),
+			},
+		} );
+		// A really sent newsletter: linked, not a draft, past send time.
+		const reallySent = createPost( {
+			title: 'AC-027 really sent',
+			meta: { ...sentLinkedMeta(), _beehiiv_post_state: 'confirmed' },
+		} );
+		// Scheduled with a future send time stays testable.
+		const scheduled = createPost( {
+			title: 'AC-027 scheduled',
+			meta: {
+				...futureLinkedMeta(),
+				_beehiiv_post_state: 'confirmed',
+			},
+		} );
+		const alreadySent =
+			"This post's newsletter was already sent, so it can't send a test email.";
+
+		await loginAsAdmin( page );
+
+		// Editor: the linked draft offers the control and no message.
+		await openBeehiivPanel( page, draftLinked );
+		await expect( testEmailSection( page ) ).not.toContainText(
+			alreadySent
+		);
+		await expectSendEnabled( page );
+
+		// Editor: the really sent newsletter shows the message and no control.
+		await openBeehiivPanel( page, reallySent );
+		await expect( testEmailSection( page ) ).toContainText( alreadySent );
+		await expect( sendButton( page ) ).toHaveCount( 0 );
+
+		// Editor: scheduled with a future time is still testable.
+		await openBeehiivPanel( page, scheduled );
+		await expect( testEmailSection( page ) ).not.toContainText(
+			alreadySent
+		);
+		await expectSendEnabled( page );
+
+		// Server: same rule when the UI is bypassed.
+		php( 'beehiiv_e2e_clear_http_log();' );
+		const sentResult = await restTestSend( page, reallySent );
+		expect( sentResult.status ).toBeGreaterThanOrEqual( 400 );
+		expect( sentResult.body.code ).toBe( 'beehiiv_test_send_already_sent' );
+
+		const draftResult = await restTestSend( page, draftLinked );
+		expect( draftResult.status ).toBe( 200 );
+		const calls = beehiivPostCalls( readHttpLog() );
+		expect( calls.map( ( c ) => c.mock ) ).toEqual( [ 'test_sends' ] );
+		expect( calls[ 0 ].url ).toContain(
+			`/publications/${ PUB }/posts/${ LINKED_ID }/test_sends`
+		);
+	} );
 } );
