@@ -134,9 +134,12 @@ final class TestSender {
 		}
 
 		if ( Sender::has_beehiiv_post_id( $post_id ) ) {
-			// The sync flow's stored flag wins: once beehiiv is known to have sent the
-			// newsletter, it is sent whatever the stored schedule says.
-			if ( Sender::is_newsletter_sent( $post_id ) || self::is_linked_newsletter_sent( $post_id ) ) {
+			// A linked Preview draft is never sent, even right after the preview created it.
+			// Otherwise the sync flow's stored flag wins: once beehiiv is known to have sent
+			// the newsletter, it is sent whatever the stored schedule says.
+			if ( ! Sender::is_draft_linked( $post_id )
+				&& ( Sender::is_newsletter_sent( $post_id ) || self::is_linked_newsletter_sent( $post_id ) )
+			) {
 				return new WP_Error(
 					'beehiiv_test_send_already_sent',
 					__( "This post's newsletter was already sent, so it can't send a test email.", 'beehiiv' )
@@ -506,14 +509,19 @@ final class TestSender {
 	/**
 	 * Whether a linked newsletter has already been sent.
 	 *
-	 * Mirrors the linked-status notice: the newsletter counts as scheduled while the
-	 * stored beehiiv send time, or else the custom send date, is in the future.
+	 * A linked draft (the Preview draft) is never sent. Otherwise this mirrors the
+	 * linked-status notice: the newsletter counts as scheduled while the stored beehiiv
+	 * send time, or else the custom send date, is in the future.
 	 *
 	 * @param int $post_id Post ID.
 	 * @return bool
 	 * @since 1.0.0
 	 */
 	public static function is_linked_newsletter_sent( int $post_id ): bool {
+		if ( Sender::is_draft_linked( $post_id ) ) {
+			return false;
+		}
+
 		$candidates = [
 			[ get_post_meta( $post_id, Meta::BEEHIIV_SCHEDULED_AT, true ), new DateTimeZone( 'UTC' ) ],
 			[ get_post_meta( $post_id, Meta::SEND_TO_NEWSLETTER_DATE, true ), wp_timezone() ],

@@ -391,6 +391,58 @@ class NewsletterTestSenderTest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * AC-026, AC-027, BR-003: a linked Preview draft with no send time is not "already
+	 * sent", so a test email goes to the linked draft right after a preview.
+	 */
+	public function test_linked_preview_draft_without_send_time_is_tested_directly(): void {
+		$post_id = $this->create_post(
+			'draft',
+			[
+				Meta::BEEHIIV_POST_ID    => self::LINKED_POST_ID,
+				Meta::BEEHIIV_POST_STATE => 'draft',
+			]
+		);
+
+		$this->assertFalse( TestSender::is_linked_newsletter_sent( $post_id ) );
+		$this->assertTrue( TestSender::check_eligibility( $post_id ) );
+
+		$result = TestSender::send( $post_id, [ 'a@example.com' ] );
+
+		$this->assertIsArray( $result );
+		$this->assertSame(
+			[ 'GET /workspaces/permissions', 'POST /posts/' . self::LINKED_POST_ID . '/test_sends' ],
+			$this->request_log()
+		);
+	}
+
+	/**
+	 * AC-027: a linked draft is never "already sent", even when a stale past send time
+	 * is stored; once confirmed (no draft state) the same time counts as sent.
+	 */
+	public function test_linked_draft_ignores_stale_send_time_but_confirmed_newsletter_does_not(): void {
+		$past    = gmdate( 'Y-m-d\TH:i:s\Z', time() - HOUR_IN_SECONDS );
+		$draft   = $this->create_post(
+			'draft',
+			[
+				Meta::BEEHIIV_POST_ID      => self::LINKED_POST_ID,
+				Meta::BEEHIIV_POST_STATE   => 'draft',
+				Meta::BEEHIIV_SCHEDULED_AT => $past,
+			]
+		);
+		$sent    = $this->create_post(
+			'draft',
+			[
+				Meta::BEEHIIV_POST_ID      => self::LINKED_POST_ID,
+				Meta::BEEHIIV_SCHEDULED_AT => $past,
+			]
+		);
+
+		$this->assertFalse( TestSender::is_linked_newsletter_sent( $draft ) );
+		$this->assertTrue( TestSender::is_linked_newsletter_sent( $sent ) );
+		$this->assertSame( 'beehiiv_test_send_already_sent', TestSender::check_eligibility( $sent )->get_error_code() );
+	}
+
+	/**
 	 * AC-016: a scheduled newsletter whose last sync failed can't be tested.
 	 */
 	public function test_out_of_sync_newsletter_is_refused(): void {
