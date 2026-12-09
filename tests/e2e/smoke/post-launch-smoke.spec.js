@@ -82,7 +82,7 @@ const lastLine = ( out ) => out.trim().split( '\n' ).pop().trim();
  * matched in order, so specific ones go in `mocks`; a generic `/posts` mock
  * (create/update/delete succeed) is registered last.
  *
- * @param {Object} [options]
+ * @param {Object}  [options]
  * @param {boolean} [options.connected]
  * @param {Array}   [options.mocks]     `[ key, mock ]` pairs.
  * @param {string}  [options.timezone]  Site timezone string.
@@ -119,7 +119,14 @@ function seed( {
  * Creates a post directly in the database (no REST, so no sync runs) and
  * empties the request log.
  *
- * @param {Object} options
+ * @param {Object}   options
+ * @param {string}   options.title
+ * @param {string}   [options.content]
+ * @param {string}   [options.status]
+ * @param {string}   [options.type]
+ * @param {string}   [options.excerpt]
+ * @param {Object}   [options.meta]
+ * @param {string[]} [options.tags]
  * @return {string} Post ID.
  */
 function createPost( {
@@ -160,7 +167,8 @@ function createPost( {
  * Creates a post that is already linked to a beehiiv newsletter.
  *
  * @param {string} title
- * @param {Object} [options] Extra createPost options; `meta` merges.
+ * @param {Object} [options]      Extra createPost options; `meta` merges.
+ * @param {Object} [options.meta]
  * @return {string} Post ID.
  */
 function createLinkedPost( title, { meta = {}, ...rest } = {} ) {
@@ -214,8 +222,10 @@ async function restAs( page ) {
 	await loginAsAdmin( page );
 	const nonce = (
 		await (
-			await page.request.get( '/wp-admin/admin-ajax.php?action=rest-nonce' )
-		 ).text()
+			await page.request.get(
+				'/wp-admin/admin-ajax.php?action=rest-nonce'
+			)
+		).text()
 	).trim();
 	return async ( method, path, data ) => {
 		const res = await page.request.fetch( `/wp-json${ path }`, {
@@ -233,7 +243,11 @@ async function restAs( page ) {
 	};
 }
 
-/** Mocks for the test-email endpoints (create temp draft, test_sends, get, delete). */
+/**
+ * Mocks for the test-email endpoints (create temp draft, test_sends, get, delete).
+ * @param {Object} [root0]
+ * @param {Object} [root0.testSend] Overrides merged into the test_sends mock.
+ */
 function testSendMocks( { testSend = {} } = {} ) {
 	return [
 		[
@@ -276,7 +290,12 @@ function testSendMocks( { testSend = {} } = {} ) {
 	];
 }
 
-/** POSTs to the test-send route from a block editor page (cookie + nonce). */
+/**
+ * POSTs to the test-send route from a block editor page (cookie + nonce).
+ * @param {import('@playwright/test').Page} page       Block editor page.
+ * @param {string}                          postId     Post ID.
+ * @param {string[]}                        recipients Recipient emails.
+ */
 async function restTestSend( page, postId, recipients ) {
 	return page.evaluate(
 		async ( { id, to } ) => {
@@ -323,7 +342,9 @@ async function openBeehiivPanel( page, postId ) {
 }
 
 const manualOnly = ( reason ) =>
-	test.info().annotations.push( { type: 'manual-only', description: reason } );
+	test
+		.info()
+		.annotations.push( { type: 'manual-only', description: reason } );
 
 // ---------------------------------------------------------------------------
 
@@ -662,12 +683,16 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 		const permalink = lastLine(
 			wpCli( `eval 'echo get_permalink( ${ snippetId } );'` )
 		);
-		expect( blocks ).toContain( JSON.stringify( permalink ).slice( 1, -1 ) );
+		expect( blocks ).toContain(
+			JSON.stringify( permalink ).slice( 1, -1 )
+		);
 		const link = await page.request.get( permalink );
 		expect( link.status() ).toBe( 200 );
 	} );
 
-	test( 'SM-09 [P0] Schedule & edit unsent newsletter', async ( { page } ) => {
+	test( 'SM-09 [P0] Schedule & edit unsent newsletter', async ( {
+		page,
+	} ) => {
 		manualOnly(
 			'That beehiiv really sends at the scheduled time (and only once) can only be confirmed later against the real service.'
 		);
@@ -684,7 +709,7 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 			date_gmt: future,
 		} );
 		expect( res.body.status ).toBe( 'future' );
-		let created = creates( getLog() );
+		const created = creates( getLog() );
 		expect( created ).toHaveLength( 1 );
 		expect( created[ 0 ].body.scheduled_at ).toBe( `${ future }Z` );
 		expect( getMeta( id )[ META.scheduledAt ] ).toBe( `${ future }Z` );
@@ -711,9 +736,7 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 		expect( meta[ META.title ] ).toBe( 'Smoke SM-09 edited subject' );
 		expect( meta[ META.scheduledAt ] ).toBe( `${ future }Z` ); // Not sent early.
 		expect(
-			lastLine(
-				wpCli( `eval 'echo get_post_status( ${ id } );'` )
-			)
+			lastLine( wpCli( `eval 'echo get_post_status( ${ id } );'` ) )
 		).toBe( 'future' );
 	} );
 
@@ -769,13 +792,20 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 		}
 
 		// Published posts are not eligible.
-		const pub = createPost( { title: 'Smoke SM-10 published', status: 'publish' } );
+		const pub = createPost( {
+			title: 'Smoke SM-10 published',
+			status: 'publish',
+		} );
 		const rejected = await restTestSend( page, pub, 'qa@example.com' );
 		expect( rejected.status ).toBe( 400 );
-		expect( rejected.body.code ).toBe( 'beehiiv_test_send_ineligible_status' );
+		expect( rejected.body.code ).toBe(
+			'beehiiv_test_send_ineligible_status'
+		);
 	} );
 
-	test( 'SM-11 [P1] Test-email recipients & validation', async ( { page } ) => {
+	test( 'SM-11 [P1] Test-email recipients & validation', async ( {
+		page,
+	} ) => {
 		manualOnly(
 			'Only addresses controlled by QA can confirm real delivery; this test checks parsing and validation.'
 		);
@@ -882,19 +912,25 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 
 		// A linked, unsent newsletter: still never publishes or reschedules it.
 		clearLog();
-		const linked = await restTestSend( page, linkedFuture, 'qa@example.com' );
+		const linked = await restTestSend(
+			page,
+			linkedFuture,
+			'qa@example.com'
+		);
 		expect( linked.status ).toBe( 200 );
 		log = getLog();
 		expect( updates( log ) ).toHaveLength( 0 );
-		expect( deletes( log ).every( ( r ) => r.url.includes( TMP_ID ) ) ).toBe(
-			true
-		);
+		expect(
+			deletes( log ).every( ( r ) => r.url.includes( TMP_ID ) )
+		).toBe( true );
 		const meta = getMeta( linkedFuture );
 		expect( meta[ META.postId ] ).toBe( LINKED_ID );
 		expect( meta[ META.scheduledAt ] ).toBeTruthy();
 
 		// A hostile filter forcing "confirmed" is overridden: temp draft stays a draft.
-		wpCli( `eval 'update_option( "beehiiv_e2e_force_settings_status", "confirmed" );'` );
+		wpCli(
+			`eval 'update_option( "beehiiv_e2e_force_settings_status", "confirmed" );'`
+		);
 		clearLog();
 		await restTestSend( page, unlinked, 'qa@example.com' );
 		const forced = creates( getLog() )[ 0 ].body;
@@ -934,7 +970,8 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 							data: {
 								id: LINKED_ID,
 								status: 'confirmed',
-								publish_date: Math.floor( Date.now() / 1000 ) - 86400,
+								publish_date:
+									Math.floor( Date.now() / 1000 ) - 86400,
 							},
 						},
 					},
@@ -946,7 +983,7 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 				[ META.send ]: '',
 				[ META.scheduledAt ]: isoUtc( -2 * DAY ),
 				[ META.title ]: 'Smoke SM-13 subject',
-				'_beehiiv_newsletter_sent': '1',
+				_beehiiv_newsletter_sent: '1',
 			},
 			excerpt: 'Original excerpt',
 			tags: [ 'smoke-sent' ],
@@ -1007,7 +1044,9 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 		] ) {
 			const context = await browser.newContext( { viewport } ); // Logged out.
 			const visitor = await context.newPage();
-			await visitor.goto( `${ test.info().project.use.baseURL || '' }${ url }` );
+			await visitor.goto(
+				`${ test.info().project.use.baseURL || '' }${ url }`
+			);
 			const script = visitor.locator(
 				`script[data-beehiiv-form="${ FORM_ID }"]`
 			);
@@ -1063,16 +1102,21 @@ test.describe( 'beehiiv v1.1.0 post-launch smoke tests', () => {
 		const adBlock = `<!-- wp:beehiiv/advertisement {"adId":"${ AD_ID }","adLabel":"Smoke Advertiser"} /-->`;
 		const id = createPost( {
 			title: 'Smoke SM-15',
-			content: para( 'Before the ad.' ) + adBlock + para( 'After the ad.' ),
+			content:
+				para( 'Before the ad.' ) + adBlock + para( 'After the ad.' ),
 			meta: { [ META.send ]: '1' },
 		} );
 		const rest = await restAs( page );
 
 		// Save and reopen: the selected ad persists in the content.
 		await rest( 'POST', `/wp/v2/posts/${ id }`, {
-			content: para( 'Before the ad.' ) + adBlock + para( 'After the ad.' ),
+			content:
+				para( 'Before the ad.' ) + adBlock + para( 'After the ad.' ),
 		} );
-		const reopened = await rest( 'GET', `/wp/v2/posts/${ id }?context=edit` );
+		const reopened = await rest(
+			'GET',
+			`/wp/v2/posts/${ id }?context=edit`
+		);
 		expect( reopened.body.content.raw ).toContain( AD_ID );
 
 		// Only one block allowed.
