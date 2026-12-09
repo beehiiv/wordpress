@@ -56,7 +56,11 @@ export function parseRecipients( value ) {
  * @return {string|null} Reason shown to the editor.
  */
 function getUnavailableReason( { savedStatus, meta } ) {
-	const isLinked = meta.newsletterAlreadySent;
+	// A linked Preview draft is never sent, so only a non-draft link can be "already
+	// sent". This is the server's rule, applied to the same stored state.
+	const isSentCandidate =
+		meta.newsletterAlreadySent && ! meta.newsletterDraftLinked;
+	const isLinked = !! meta.beehiivPostId;
 
 	// Same order as the server's eligibility check: status, then sent, then sync.
 	if ( ! ELIGIBLE_STATUSES.includes( savedStatus ) ) {
@@ -67,7 +71,7 @@ function getUnavailableReason( { savedStatus, meta } ) {
 	}
 
 	if (
-		isLinked &&
+		isSentCandidate &&
 		! getFutureNewsletterSendDateString(
 			meta.beehiivScheduledAt,
 			meta.sendToNewsletterDate
