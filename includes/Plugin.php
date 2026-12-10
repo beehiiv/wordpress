@@ -31,6 +31,7 @@ final class Plugin {
 		Admin\Assets::init();
 		Newsletter\NewsletterPostType::init();
 		Newsletter\Sender::init();
+		Editor\NewsletterOnlyHtml::init();
 		Newsletter\PostRoundup::init();
 		Advertisement\Sync::init();
 		OAuth\Config::register_hooks();
