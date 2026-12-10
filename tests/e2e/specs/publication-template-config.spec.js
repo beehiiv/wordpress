@@ -700,7 +700,9 @@ test.describe( 'Publication and Template Configuration', () => {
 		await page.locator( '#submit' ).click();
 		await page.waitForURL( /page=beehiiv/ );
 
-		expect( readSettingsOption() ).toEqual( {
+		// The Subscriber gating settings share this option, so other keys may
+		// be saved alongside these three.
+		expect( readSettingsOption() ).toMatchObject( {
 			publication_id: pubId,
 			post_template_id: tplId,
 			require_template_choice: true,
