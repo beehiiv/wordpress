@@ -8,6 +8,7 @@
 namespace Beehiiv\REST;
 
 use Beehiiv\Newsletter\PostRoundup;
+use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
@@ -96,13 +97,21 @@ final class PostRoundupController {
 	 * Require edit access to the newsletter being written.
 	 *
 	 * @param WP_REST_Request $request REST request.
-	 * @return bool
+	 * @return true|WP_Error
 	 * @since 1.3.0
 	 */
-	public static function permissions_check( WP_REST_Request $request ): bool {
+	public static function permissions_check( WP_REST_Request $request ) {
 		$post_id = absint( $request->get_param( 'post_id' ) );
 
-		return $post_id && current_user_can( 'edit_post', $post_id );
+		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
+			return new WP_Error(
+				'rest_forbidden',
+				__( 'Sorry, you are not allowed to preview this Post Roundup.', 'beehiiv' ),
+				[ 'status' => rest_authorization_required_code() ]
+			);
+		}
+
+		return true;
 	}
 
 	/**
