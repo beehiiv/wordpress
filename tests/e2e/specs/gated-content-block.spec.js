@@ -65,7 +65,7 @@ test.describe( 'Gated Content block', () => {
 
 	test.afterAll( () => {
 		createdPostIds.forEach( ( id ) =>
-			wpCli( `post delete ${ id } --force` )
+			wpCliSafe( `post delete ${ id } --force` )
 		);
 	} );
 
@@ -382,16 +382,18 @@ test.describe( 'Gated Content block: missing form ID notice', () => {
 	} );
 
 	test.afterAll( () => {
+		// Delete the posts first and never throw, so one failed cleanup step
+		// cannot leave published posts behind for the next spec.
+		createdPostIds.forEach( ( id ) =>
+			wpCliSafe( `post delete ${ id } --force` )
+		);
 		if ( savedOption ) {
-			wpCli(
+			wpCliSafe(
 				`option update ${ OPTION } '${ savedOption }' --format=json`
 			);
 		} else {
 			wpCliSafe( `option delete ${ OPTION }` );
 		}
-		createdPostIds.forEach( ( id ) =>
-			wpCli( `post delete ${ id } --force` )
-		);
 	} );
 
 	test.beforeEach( async ( { page } ) => {
