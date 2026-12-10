@@ -36,6 +36,9 @@ const MOCK_CREATED_ID = 'post_qa_e2e_rr_created';
 const created = [];
 const termIds = [];
 let attachmentId = '';
+// Published posts that other specs left in the shared database. They are set
+// aside while this spec runs so the automatic roundup sees only its own posts.
+let setAsideIds = [];
 // Regular posts, oldest to newest.
 const postIds = {};
 
@@ -232,6 +235,19 @@ test.describe.configure( { timeout: 120 * 1000 } );
 test.beforeAll( () => {
 	ensurePluginActive();
 	ensurePrettyPermalinks();
+	// Fixtures are dated in the past, so any other published post is newer and
+	// would take their place in the automatic roundup.
+	const ids = wpCliSafe(
+		`eval 'echo implode( ",", get_posts( array( "post_type" => "post", "post_status" => "publish", "numberposts" => -1, "fields" => "ids" ) ) );'`
+	);
+	setAsideIds = ids ? ids.split( ',' ).filter( Boolean ) : [];
+	if ( setAsideIds.length ) {
+		wpCliSafe(
+			`eval 'global $wpdb; foreach ( array( ${ setAsideIds.join(
+				', '
+			) } ) as $id ) { $wpdb->update( $wpdb->posts, array( "post_status" => "draft" ), array( "ID" => $id ) ); clean_post_cache( $id ); }'`
+		);
+	}
 	seed();
 	attachmentId = createAttachment();
 	// Oldest to newest. Dates are in the past so all are published.
@@ -276,6 +292,13 @@ test.beforeAll( () => {
 } );
 
 test.afterAll( () => {
+	if ( setAsideIds.length ) {
+		wpCliSafe(
+			`eval 'global $wpdb; foreach ( array( ${ setAsideIds.join(
+				', '
+			) } ) as $id ) { $wpdb->update( $wpdb->posts, array( "post_status" => "publish" ), array( "ID" => $id ) ); clean_post_cache( $id ); }'`
+		);
+	}
 	if ( created.length ) {
 		wpCliSafe(
 			`eval 'foreach ( array( ${ created.join(
