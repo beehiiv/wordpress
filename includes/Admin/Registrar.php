@@ -117,7 +117,7 @@ final class Registrar {
 	 * Register the subscriber gating section and fields.
 	 *
 	 * @param string $page_slug Settings API page slug for this section.
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	private static function register_gate_settings_section( string $page_slug ): void {
 		add_settings_section(
@@ -167,7 +167,7 @@ final class Registrar {
 	/**
 	 * Subscriber gating section intro text.
 	 *
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render_gate_settings_description(): void {
 		echo '<p>' . esc_html__(
@@ -183,7 +183,7 @@ final class Registrar {
 	/**
 	 * Default gate headline field.
 	 *
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render_gate_headline_field(): void {
 		$settings = Options::get();
@@ -204,7 +204,7 @@ final class Registrar {
 	/**
 	 * Default gate text field.
 	 *
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render_gate_text_field(): void {
 		$settings = Options::get();
@@ -225,7 +225,7 @@ final class Registrar {
 	/**
 	 * Default subscribe form ID field.
 	 *
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render_gate_form_id_field(): void {
 		$settings = Options::get();
@@ -252,7 +252,7 @@ final class Registrar {
 	/**
 	 * Unlock cookie lifetime field.
 	 *
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render_gate_cookie_days_field(): void {
 		$settings = Options::get();

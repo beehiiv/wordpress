@@ -103,7 +103,7 @@ final class Options {
 	 * fallback is never written back to the stored option.
 	 *
 	 * @return array{headline: string, text: string, form_id: string, cookie_days: int}
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function get_gate_settings(): array {
 		$settings = self::get();
@@ -123,7 +123,7 @@ final class Options {
 	 *
 	 * @param mixed $value Stored or submitted value.
 	 * @return int
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function resolve_gate_cookie_days( $value ): int {
 		if ( is_int( $value ) ) {

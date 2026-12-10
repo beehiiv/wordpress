@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * The gate is always rendered on the server so full-page caches work. The
  * browser removes it when the unlock cookie exists (see the block's view.js).
  *
- * @since 1.2.0
+ * @since 1.3.0
  */
 final class GatedContent {
 
@@ -63,7 +63,7 @@ JS;
 	 * @param array<string, mixed> $attributes Block attributes.
 	 * @param WP_Block             $block      Block instance.
 	 * @return string
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	public static function render( array $attributes, WP_Block $block ): string {
 		$preview = [];

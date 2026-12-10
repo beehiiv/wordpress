@@ -85,7 +85,7 @@ final class Registry {
 	 * script, so it reaches every screen that loads the block.
 	 *
 	 * @return void
-	 * @since 1.2.0
+	 * @since 1.3.0
 	 */
 	private static function add_gated_content_editor_data(): void {
 		$handle = generate_block_asset_handle( 'beehiiv/gated-content', 'editorScript' );
