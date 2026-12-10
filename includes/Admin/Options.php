@@ -202,9 +202,6 @@ final class Options {
 			$current['require_template_choice'] = false;
 		}
 
-		// An unchecked checkbox is missing from the form, so absence means off.
-		$require_template_choice = ! empty( $input['require_template_choice'] );
-
 		// Saving settings clears the cached template list for the selected
 		// publication so the dropdown reflects any beehiiv-side changes.
 		if ( '' !== $current['publication_id'] ) {
