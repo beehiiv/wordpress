@@ -4,7 +4,7 @@ Tags: newsletter, email, publishing, beehiiv, subscribe
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -150,17 +150,25 @@ It is visible in the editor but does not render on the front end of your site.
 
 == Changelog ==
 
+= 1.3.0 =
+* Added a Gated Content block. It shows a preview, then blurs and locks the rest of the content until the reader subscribes through a beehiiv form.
+* Added a Gate Divider block to mark where the preview ends inside a Gated Content block.
+* Added a "Subscriber gating" section to the beehiiv settings page for the default headline, text, subscribe form ID and unlock cookie lifetime.
+* Added an optional background and text color for the gate card.
+* Logged-in users always see the full content.
+* Added a Newsletters content type for writing newsletters that are not tied to a WordPress post.
+* Added a Post Roundup block that lists posts as cards, with options for columns, author, date, image captions and a "Read more" link style.
+* The beehiiv menu now opens to users who can publish posts. The Settings page stays administrator-only.
+* Added support for WordPress 7.0 to 7.2. The minimum WordPress version is now 7.0.
+* A post updated from WordPress now keeps its beehiiv template header.
+* Columns and Media & Text blocks inside a Group block are now left out of the email and marked as omitted in the editor, because a beehiiv section cannot hold columns.
+
 = 1.2.0 =
 * Added a "Preview email" button to the post editor that shows the real beehiiv email of a saved post, in desktop and mobile views.
 * Added a setting that requires editors to choose a post template before sending. When it is on, no template is chosen for them.
 * A post template that is no longer available in beehiiv is now labeled "(unavailable)" in the template picker.
 * Group blocks now become beehiiv sections, and top-level Columns blocks become beehiiv columns.
 * Added support for the WordPress VIP Integration Center, including configuration through VIP_BEEHIIV_CONFIG.
-* Added a Gated Content block. It shows a preview, then blurs and locks the rest of the content until the reader subscribes through a beehiiv form.
-* Added a Gate Divider block to mark where the preview ends inside a Gated Content block.
-* Added a "Subscriber gating" section to the beehiiv settings page for the default headline, text, subscribe form ID and unlock cookie lifetime.
-* Added an optional background and text color for the gate card.
-* Logged-in users always see the full content.
 
 = 1.1.0 =
 * Added a newsletter title and subtitle for each post, used as the email subject line and subtitle on beehiiv.
