@@ -1,0 +1,78 @@
+name: Plugin Check
+
+# Runs the WordPress Plugin Check on the built plugin files, the same files that
+# ship in the release zip.
+#
+# Errors fail the check. Warnings are listed but never fail it.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - master
+
+concurrency:
+  group: plugin-check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugin-check:
+    name: Plugin Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        env:
+          update: "true"
+        with:
+          php-version: "8.4.27"
+          tools: composer:v2
+          coverage: none
+
+      - name: Verify host PHP security version
+        run: node scripts/check-php-version.js
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      # Builds the same archive as the release zip, then unpacks it so Plugin
+      # Check sees only the files that ship.
+      - name: Build the plugin files that ship
+        run: |
+          npm run build:zip
+          mkdir -p "${RUNNER_TEMP}/beehiiv"
+          unzip -q dist/beehiiv.zip -d "${RUNNER_TEMP}/beehiiv"
+          ls "${RUNNER_TEMP}/beehiiv"
+
+      # Errors fail the job. Warnings are ignored here and listed by the next step.
+      - name: Plugin Check (errors)
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: ${{ runner.temp }}/beehiiv
+          slug: beehiiv
+          ignore-warnings: true
+
+      # Warnings only. Errors are ignored here and this step never fails the job.
+      - name: Plugin Check (warnings)
+        if: always()
+        continue-on-error: true
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: ${{ runner.temp }}/beehiiv
+          slug: beehiiv
+          ignore-errors: true

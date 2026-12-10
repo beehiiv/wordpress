@@ -1,10 +1,10 @@
 === beehiiv ===
 Contributors: beehiiv
 Tags: newsletter, email, publishing, beehiiv, subscribe
-Requires at least: 6.8
-Tested up to: 7.0
+Requires at least: 7.0
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.0
+Stable tag: 1.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ Write once in WordPress, publish to your site, and queue the same post for deliv
 * Manage newsletter settings from the block editor
 * Add a newsletter signup form to your website
 * Include sponsored content in your newsletters
+* Gate part of a post behind a beehiiv subscribe form with the Gated Content block
 
 = Supported blocks =
 
@@ -70,7 +71,7 @@ If you do not have one yet, you can [sign up at beehiiv.com](https://www.beehiiv
 
 = Requirements =
 
-* WordPress 6.8 or later
+* WordPress 7.0 or later
 * PHP 7.4 or later
 * An active [beehiiv](https://www.beehiiv.com/?utm_source=wordpress&utm_medium=referral&utm_campaign=marketplace) account on the Max or Enterprise plan ([learn more about plans](https://www.beehiiv.com/pricing?utm_source=wordpress&utm_medium=referral&utm_campaign=marketplace))
 
@@ -91,6 +92,10 @@ This plugin connects to beehiiv services hosted at [beehiiv.com](https://www.bee
 It is used to authenticate your account, sync publication settings, publish WordPress posts as newsletters, and embed beehiiv subscribe forms on your site.
 
 When you connect your account, the plugin exchanges OAuth credentials with beehiiv. When you send a post as a newsletter, post content and related newsletter settings are sent to the beehiiv API. The subscribe form loads beehiiv’s form script so visitors can join your publication.
+
+= Cookie =
+
+The Gated Content block sets one first-party cookie, `beehiiv_gate_unlocked`, in a reader's browser after they subscribe through the block's form. It keeps the content unlocked on later visits. It holds no personal data. You choose how long it lasts (1 to 365 days, 30 by default) in the beehiiv settings. Add it to your privacy policy or cookie notice if you use the block.
 
 Terms of Use: [beehiiv.com/tou](https://www.beehiiv.com/tou)
 Privacy Policy: [beehiiv.com/privacy](https://www.beehiiv.com/privacy)
@@ -144,6 +149,19 @@ It is visible in the editor but does not render on the front end of your site.
 
 
 == Changelog ==
+
+= 1.3.0 =
+* Added a Gated Content block. It shows a preview, then blurs and locks the rest of the content until the reader subscribes through a beehiiv form.
+* Added a Gate Divider block to mark where the preview ends inside a Gated Content block.
+* Added a "Subscriber gating" section to the beehiiv settings page for the default headline, text, subscribe form ID and unlock cookie lifetime.
+* Added an optional background and text color for the gate card.
+* Logged-in users always see the full content.
+* Added a Newsletters content type for writing newsletters that are not tied to a WordPress post.
+* Added a Post Roundup block that lists posts as cards, with options for columns, author, date, image captions and a "Read more" link style.
+* The beehiiv menu now opens to users who can publish posts. The Settings page stays administrator-only.
+* Added support for WordPress 7.0 to 7.2. The minimum WordPress version is now 7.0.
+* A post updated from WordPress now keeps its beehiiv template header.
+* Columns and Media & Text blocks inside a Group block are now left out of the email and marked as omitted in the editor, because a beehiiv section cannot hold columns.
 
 = 1.2.0 =
 * Added a "Preview email" button to the post editor that shows the real beehiiv email of a saved post, in desktop and mobile views.
