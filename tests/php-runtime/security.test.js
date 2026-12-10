@@ -7,15 +7,15 @@ const { assertPhpVersion } = require( '../../scripts/check-php-version' );
 const { start, stop } = require( '../../scripts/wp-env-start' );
 
 for ( const [ series, patch ] of [
-	[ '8.2', 35 ],
-	[ '8.3', 36 ],
-	[ '8.4', 27 ],
-	[ '8.5', 12 ],
+	[ '8.2', 36 ],
+	[ '8.3', 37 ],
+	[ '8.4', 28 ],
+	[ '8.5', 13 ],
 ] ) {
-	test( `${ series } rejects the affected patch`, () => {
+	test( `${ series } rejects the patch before the required one`, () => {
 		assert.throws(
 			() => assertPhpVersion( `${ series }.${ patch - 1 }` ),
-			/is affected/
+			/is older than the required patch release/
 		);
 	} );
 	test( `${ series } accepts the fixed patch and subsequent patches`, () => {
@@ -28,13 +28,18 @@ for ( const [ series, patch ] of [
 	} );
 }
 
+test( '8.6 accepts its first release and later patches', () => {
+	assert.doesNotThrow( () => assertPhpVersion( '8.6.0' ) );
+	assert.doesNotThrow( () => assertPhpVersion( '8.6.1' ) );
+} );
+
 test( 'unsupported and unverified PHP releases are rejected', () => {
 	for ( const version of [
 		'7.4.33',
 		'8.0.30',
 		'8.1.34',
-		'8.6.0',
-		'8.4.27RC1',
+		'8.7.0',
+		'8.4.28RC1',
 		'8.4',
 		'',
 	] ) {
@@ -42,7 +47,7 @@ test( 'unsupported and unverified PHP releases are rejected', () => {
 	}
 } );
 
-function fixture( context, response = () => '8.4.27' ) {
+function fixture( context, response = () => '8.4.28' ) {
 	const directory = mkdtempSync( path.join( tmpdir(), 'php-runtime-test-' ) );
 	context.after( () =>
 		rmSync( directory, { recursive: true, force: true } )
@@ -64,9 +69,12 @@ function fixture( context, response = () => '8.4.27' ) {
 	return { config, calls, execute };
 }
 
-test( 'an affected web image blocks startup and leaves an existing project stopped', ( context ) => {
+test( 'an outdated web image blocks startup and leaves an existing project stopped', ( context ) => {
 	const { config, calls, execute } = fixture( context, () => '8.4.26' );
-	assert.throws( () => start( config, execute ), /is affected/ );
+	assert.throws(
+		() => start( config, execute ),
+		/is older than the required patch release/
+	);
 	assert.equal( calls[ 0 ].at( -1 ), 'stop' );
 	assert.equal( calls.at( -1 ).at( -1 ), 'stop' );
 	assert.equal(
@@ -79,13 +87,13 @@ test( 'an affected web image blocks startup and leaves an existing project stopp
 	);
 } );
 
-test( 'an affected CLI image also blocks web startup', ( context ) => {
+test( 'an outdated CLI image also blocks web startup', ( context ) => {
 	const { config, calls, execute } = fixture( context, ( command, args ) =>
-		args.includes( 'wordpress:cli-php8.4' ) ? '8.4.26' : '8.4.27'
+		args.includes( 'wordpress:cli-php8.4' ) ? '8.4.26' : '8.4.28'
 	);
 	assert.throws(
 		() => start( config, execute ),
-		/wordpress:cli-php8.4.*is affected/
+		/wordpress:cli-php8.4.*is older than the required patch release/
 	);
 	assert.equal(
 		calls.some( ( call ) => call[ 0 ] === 'npx' ),
@@ -147,8 +155,8 @@ test( 'different development and test PHP series are independently verified', ( 
 			( argument ) =>
 				argument.includes( '8.3' ) || argument.startsWith( 'tests-' )
 		)
-			? '8.3.36'
-			: '8.4.27'
+			? '8.3.37'
+			: '8.4.28'
 	);
 	config.env.tests.phpVersion = '8.3';
 	start( config, execute );
@@ -192,9 +200,12 @@ test( 'verified bases replace project images without deleting volumes and all se
 
 test( 'an unexpected running PHP version stops the project', ( context ) => {
 	const { config, calls, execute } = fixture( context, ( command, args ) =>
-		args.includes( 'exec' ) ? '8.4.26' : '8.4.27'
+		args.includes( 'exec' ) ? '8.4.26' : '8.4.28'
 	);
-	assert.throws( () => start( config, execute ), /is affected/ );
+	assert.throws(
+		() => start( config, execute ),
+		/is older than the required patch release/
+	);
 	assert.equal( calls.at( -1 ).at( -1 ), 'stop' );
 } );
 
@@ -203,14 +214,14 @@ test( 'a failed wp-env startup stops partially started services', ( context ) =>
 		if ( command === 'npx' ) {
 			throw new Error( 'afterStart failed' );
 		}
-		return '8.4.27';
+		return '8.4.28';
 	} );
 	assert.throws( () => start( config, execute ), /afterStart failed/ );
 	assert.equal( calls.at( -1 ).at( -1 ), 'stop' );
 } );
 
 test( 'unverified or mismatched image versions block startup', ( context ) => {
-	for ( const version of [ '8.4.27RC1', '8.3.36', '' ] ) {
+	for ( const version of [ '8.4.28RC1', '8.3.37', '' ] ) {
 		const { config, calls, execute } = fixture( context, () => version );
 		assert.throws( () => start( config, execute ) );
 		assert.equal(

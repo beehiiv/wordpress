@@ -2,12 +2,13 @@
 /* eslint-disable no-console -- CLI script, console is its output. */
 const { execFileSync } = require( 'child_process' );
 
-// https://www.php.net/archive/2026.php#2026-10-21-5
+// Minimum patch per series: the releases current on 2026-11-19 (https://www.php.net/releases/).
 const minimumVersions = {
-	8.2: 35,
-	8.3: 36,
-	8.4: 27,
-	8.5: 12,
+	8.2: 36,
+	8.3: 37,
+	8.4: 28,
+	8.5: 13,
+	8.6: 0,
 };
 
 function assertPhpSeries( series ) {
@@ -15,7 +16,7 @@ function assertPhpSeries( series ) {
 		throw new Error(
 			`Unsupported PHP series ${ series }; use ${ Object.keys(
 				minimumVersions
-			).join( ', ' ) } with the October 2026 security fixes.`
+			).join( ', ' ) } with the required patch releases.`
 		);
 	}
 }
@@ -36,7 +37,7 @@ function assertPhpVersion( version, label = 'PHP', expectedSeries ) {
 	}
 	if ( Number( patch ) < minimumVersions[ series ] ) {
 		throw new Error(
-			`${ label }: PHP ${ version } is affected by CVE-2026-109618/CVE-2026-109619; requires ${ series }.${ minimumVersions[ series ] } or newer in that series.`
+			`${ label }: PHP ${ version } is older than the required patch release; requires ${ series }.${ minimumVersions[ series ] } or newer in that series.`
 		);
 	}
 	console.log( `${ label }: verified PHP ${ version.trim() }.` );
