@@ -33,6 +33,13 @@ final class GatedContent {
 	public const COOKIE_NAME = 'beehiiv_gate_unlocked';
 
 	/**
+	 * Address of the beehiiv subscribe form loader.
+	 *
+	 * Printed on each gate as a data attribute, which the boot script reads.
+	 */
+	public const FORM_LOADER_URL = 'https://subscribe-forms.beehiiv.com/v3/loader.js';
+
+	/**
 	 * Boot script source. Runs at the end of the gate while the page is parsed.
 	 *
 	 * Keep it free of PHP values. It reads everything from the gate's data attributes.
@@ -51,7 +58,7 @@ return;
 }
 var l = document.createElement("script");
 l.async = true;
-l.src = "https://subscribe-forms.beehiiv.com/v3/loader.js";
+l.src = d.loaderUrl;
 l.setAttribute("data-beehiiv-form", d.formId);
 c.appendChild(l);
 })(document.currentScript);
@@ -144,7 +151,7 @@ JS;
 
 		$gate = sprintf(
 			'<div class="beehiiv-gated-content__gate" data-beehiiv-gate data-form-id="%1$s" '
-			. 'data-cookie-name="%2$s" data-cookie-days="%3$d" data-unlocked-message="%6$s">%4$s'
+			. 'data-cookie-name="%2$s" data-cookie-days="%3$d" data-unlocked-message="%6$s" data-loader-url="%8$s">%4$s'
 			. '<div class="beehiiv-gated-content__locked" aria-hidden="true" inert>%5$s</div>%7$s</div>',
 			esc_attr( $form_id ),
 			esc_attr( self::COOKIE_NAME ),
@@ -152,7 +159,8 @@ JS;
 			$card,
 			implode( '', $locked ),
 			esc_attr__( 'Content unlocked.', 'beehiiv' ),
-			self::get_boot_script()
+			self::get_boot_script(),
+			esc_url( self::FORM_LOADER_URL )
 		);
 
 		return sprintf(
@@ -171,8 +179,8 @@ JS;
 	 * requested. Everyone else gets the form loader right away, with no wait for
 	 * view.js. The script sits after the locked content so it can open that too.
 	 *
-	 * The script is the same for every gate. It reads the cookie name and form ID
-	 * from the gate's own data attributes, so no value is written into the script.
+	 * The script is the same for every gate. It reads the cookie name, form ID and
+	 * loader URL from the gate's own data attributes, so no value is written into the script.
 	 * tests/js/gated-content-boot.test.js reads BOOT_JS from this file.
 	 *
 	 * @return string

@@ -21,7 +21,7 @@ function run( cookie ) {
 	}
 
 	document.body.innerHTML = `
-		<div class="gate" data-cookie-name="beehiiv_gate_unlocked" data-form-id="form_1">
+		<div class="gate" data-cookie-name="beehiiv_gate_unlocked" data-form-id="form_1" data-loader-url="https://subscribe-forms.beehiiv.com/v3/loader.js">
 			<div class="beehiiv-gated-content__card"></div>
 			<div class="beehiiv-gated-content__locked" aria-hidden="true" inert></div>
 		</div>`;

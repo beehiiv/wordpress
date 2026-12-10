@@ -131,6 +131,7 @@ class GatedContentRenderTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-form-id="form_1"', $html );
 		// The inline boot script opens the gate for returning readers and starts the form loader.
 		$this->assertStringContainsString( 'loader.js', $html );
+		$this->assertStringContainsString( 'data-loader-url="' . esc_url( \Beehiiv\Blocks\GatedContent::FORM_LOADER_URL ) . '"', $html );
 		$this->assertStringContainsString( 'data-cookie-name="beehiiv_gate_unlocked"', $html );
 		$this->assertStringContainsString( 'data-form-id="form_1"', $html );
 		$this->assertStringContainsString( 'data-unlocked-message', $html );
