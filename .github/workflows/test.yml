@@ -21,10 +21,11 @@ jobs:
       fail-fast: false
       matrix:
         php:
-          - { series: "8.2", patch: "8.2.35" }
-          - { series: "8.3", patch: "8.3.36" }
-          - { series: "8.4", patch: "8.4.27" }
-          - { series: "8.5", patch: "8.5.12" }
+          - { series: "8.2", patch: "8.2.36" }
+          - { series: "8.3", patch: "8.3.37" }
+          - { series: "8.4", patch: "8.4.28" }
+          - { series: "8.5", patch: "8.5.13" }
+          - { series: "8.6", patch: "8.6.0" }
         wp-version: ["6.8", "6.9", "7.0", "latest"]
 
     steps:
@@ -101,7 +102,7 @@ jobs:
         env:
           update: "true"
         with:
-          php-version: "8.4.27"
+          php-version: "8.4.28"
           tools: composer:v2
           coverage: none
 
