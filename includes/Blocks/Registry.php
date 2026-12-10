@@ -7,6 +7,8 @@
 
 namespace Beehiiv\Blocks;
 
+use Beehiiv\Admin\Options;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -71,5 +73,30 @@ final class Registry {
 				register_block_type( $block_dir );
 			}
 		}
+
+		self::add_gated_content_editor_data();
+	}
+
+	/**
+	 * Give the gated content block's editor script the default form ID.
+	 *
+	 * The shared editor config is printed on post edit screens only, but the
+	 * gated block works on any post type. This data travels with the block's own
+	 * script, so it reaches every screen that loads the block.
+	 *
+	 * @return void
+	 * @since 1.2.0
+	 */
+	private static function add_gated_content_editor_data(): void {
+		$handle = generate_block_asset_handle( 'beehiiv/gated-content', 'editorScript' );
+
+		wp_add_inline_script(
+			$handle,
+			'window.beehiivGatedContent = ' . wp_json_encode(
+				[ 'gateFormId' => Options::get_gate_settings()['form_id'] ],
+				JSON_HEX_TAG | JSON_HEX_AMP
+			) . ';',
+			'before'
+		);
 	}
 }
