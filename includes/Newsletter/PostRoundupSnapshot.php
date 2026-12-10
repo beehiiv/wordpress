@@ -179,6 +179,8 @@ final class PostRoundupSnapshot {
 		sort( $frozen_categories );
 		sort( $frozen_tags );
 
+		// Both sides are compared with !==, so each list must be sorted. The frozen lists are
+		// sorted above, and PostRoundup::terms() returns the wanted lists sorted.
 		$wanted_categories = array_values( $categories );
 		$wanted_tags       = array_values( $tags );
 
