@@ -131,7 +131,10 @@ final class PostRoundupController {
 		];
 
 		// Scheduled picks are listed, flagged as scheduled, and are sent with the newsletter.
-		// The preview shows only the scheduled posts the current user may read.
+		// The preview shows only the scheduled posts the current user may read. The send step
+		// expands the roundup without readable_ids(): a newsletter that goes out on a schedule
+		// runs with no signed-in user, so a read check there would drop the picks the author
+		// made in the editor.
 		$ids = PostRoundup::readable_ids(
 			PostRoundup::resolve_ids(
 				$attrs,
