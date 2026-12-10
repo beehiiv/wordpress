@@ -69,7 +69,7 @@ final class Meta {
 	 * Post IDs frozen for automatic Post Roundup blocks at the first send or schedule.
 	 * Server-only; not registered for REST.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const ROUNDUP_SNAPSHOT = '_beehiiv_roundup_snapshot';
 

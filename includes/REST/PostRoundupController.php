@@ -17,21 +17,21 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Returns the cards for a roundup using the same resolver the send step uses.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 final class PostRoundupController {
 
 	/**
 	 * REST namespace.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private const NAMESPACE = 'beehiiv/v1';
 
 	/**
 	 * Most manual picks a preview resolves.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private const MAX_IDS = 50;
 
@@ -39,7 +39,7 @@ final class PostRoundupController {
 	 * Register REST routes.
 	 *
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function register_routes(): void {
 		register_rest_route(
@@ -97,7 +97,7 @@ final class PostRoundupController {
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return bool
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function permissions_check( WP_REST_Request $request ): bool {
 		$post_id = absint( $request->get_param( 'post_id' ) );
@@ -110,7 +110,7 @@ final class PostRoundupController {
 	 *
 	 * @param WP_REST_Request $request REST request.
 	 * @return WP_REST_Response
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function get_items( WP_REST_Request $request ): WP_REST_Response {
 		$attrs = [

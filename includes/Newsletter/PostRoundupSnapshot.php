@@ -20,7 +20,7 @@ defined( 'ABSPATH' ) || exit;
  *
  * Shape: `[ block key => [ 'count' => int, 'ids' => int[] ] ]`.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 final class PostRoundupSnapshot {
 
@@ -33,7 +33,7 @@ final class PostRoundupSnapshot {
 	 *
 	 * @param WP_Post $post Newsletter post.
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function freeze( WP_Post $post ): void {
 		if ( ! ContentTypes::is_newsletter( $post->post_type ) ) {
@@ -114,7 +114,7 @@ final class PostRoundupSnapshot {
 	 * @param int[]  $categories Category IDs the block filters by.
 	 * @param int[]  $tags       Tag IDs the block filters by.
 	 * @return int[]|null Null when nothing is frozen for the block.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function ids_for(
 		int $post_id,
@@ -131,7 +131,7 @@ final class PostRoundupSnapshot {
 	 *
 	 * @param int $post_id Newsletter post ID.
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function clear( int $post_id ): void {
 		delete_post_meta( $post_id, Meta::ROUNDUP_SNAPSHOT );

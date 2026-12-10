@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  * Newsletters are written in the block editor and sent to beehiiv. They have no
  * public page, so they never reach the site, search, sitemaps or feeds.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 final class NewsletterPostType {
 
@@ -35,7 +35,7 @@ final class NewsletterPostType {
 	 * Register hooks.
 	 *
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function init(): void {
 		add_action( 'init', [ self::class, 'register' ] );
@@ -52,7 +52,7 @@ final class NewsletterPostType {
 	 * Register the post type as a submenu of the beehiiv menu.
 	 *
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function register(): void {
 		register_post_type(
@@ -101,7 +101,7 @@ final class NewsletterPostType {
 	 *
 	 * @param array<string, string> $columns Default columns.
 	 * @return array<string, string>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function columns( $columns ): array {
 		return [
@@ -119,7 +119,7 @@ final class NewsletterPostType {
 	 * @param string $column  Column key.
 	 * @param int    $post_id Post ID.
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function render_column( $column, $post_id ): void {
 		if ( self::STATUS_COLUMN !== $column ) {
@@ -134,7 +134,7 @@ final class NewsletterPostType {
 	 *
 	 * @param int $post_id Post ID.
 	 * @return string One of the STATUS_* constants.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function get_status( int $post_id ): string {
 		$error = get_post_meta( $post_id, Meta::NEWSLETTER_ERROR, true );
@@ -167,7 +167,7 @@ final class NewsletterPostType {
 	 *
 	 * @param string $status STATUS_* constant.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function status_label( string $status ): string {
 		switch ( $status ) {

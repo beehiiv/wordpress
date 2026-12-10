@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * Core lets anonymous visitors read published items of any REST-enabled type,
  * which would expose newsletters that have no public page.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 class NewslettersController extends WP_REST_Posts_Controller {
 
@@ -27,7 +27,7 @@ class NewslettersController extends WP_REST_Posts_Controller {
 	 *
 	 * @param WP_Post $post Post object.
 	 * @return bool
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public function check_read_permission( $post ) {
 		return $post instanceof WP_Post && current_user_can( 'edit_post', $post->ID );
@@ -38,7 +38,7 @@ class NewslettersController extends WP_REST_Posts_Controller {
 	 *
 	 * @param \WP_REST_Request $request Request.
 	 * @return true|\WP_Error
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public function get_items_permissions_check( $request ) {
 		$post_type = get_post_type_object( $this->post_type );

@@ -131,7 +131,7 @@ final class PostSettings {
 	 *
 	 * @param string $post_type Post type name.
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function register_post_type_meta( string $post_type ): void {
 		foreach ( self::META_KEYS as $key => $config ) {

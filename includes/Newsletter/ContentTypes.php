@@ -15,21 +15,21 @@ defined( 'ABSPATH' ) || exit;
  * The sender, test sender, post settings (meta, REST, assets) and the editor
  * script all read this list instead of hard-coding `post`.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 final class ContentTypes {
 
 	/**
 	 * Regular WordPress posts.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const POST = 'post';
 
 	/**
 	 * Non-public newsletter content type.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const NEWSLETTER = 'beehiiv_newsletter';
 
@@ -37,7 +37,7 @@ final class ContentTypes {
 	 * Post types that support beehiiv newsletters.
 	 *
 	 * @return string[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function supported(): array {
 		return [ self::POST, self::NEWSLETTER ];
@@ -48,7 +48,7 @@ final class ContentTypes {
 	 *
 	 * @param mixed $post_type Post type name.
 	 * @return bool
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function is_supported( $post_type ): bool {
 		return is_string( $post_type ) && in_array( $post_type, self::supported(), true );
@@ -59,7 +59,7 @@ final class ContentTypes {
 	 *
 	 * @param mixed $post_type Post type name.
 	 * @return bool
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function is_newsletter( $post_type ): bool {
 		return self::NEWSLETTER === $post_type;
@@ -73,7 +73,7 @@ final class ContentTypes {
 	 *
 	 * @param string $post_type Post type name.
 	 * @return bool
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function send_default( string $post_type ): bool {
 		return self::is_newsletter( $post_type );
@@ -84,7 +84,7 @@ final class ContentTypes {
 	 *
 	 * @param string $post_type Post type name.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function rest_base( string $post_type ): string {
 		$object = get_post_type_object( $post_type );
@@ -101,7 +101,7 @@ final class ContentTypes {
 	 * (including `/{id}` and `/{id}/autosaves`).
 	 *
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function rest_route_pattern(): string {
 		$bases = array_map(

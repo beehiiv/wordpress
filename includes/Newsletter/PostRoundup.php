@@ -23,14 +23,14 @@ defined( 'ABSPATH' ) || exit;
  * The editor preview (REST) and the send step both call {@see resolve_ids()}, so
  * what the author sees is what is sent.
  *
- * @since x.x.x
+ * @since 1.3.0
  */
 final class PostRoundup {
 
 	/**
 	 * Block name.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const BLOCK = 'beehiiv/post-roundup';
 
@@ -44,7 +44,7 @@ final class PostRoundup {
 	/**
 	 * Registered image size used for card images.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const IMAGE_SIZE = 'large';
 
@@ -55,7 +55,7 @@ final class PostRoundup {
 	 *
 	 * The ratio is image to text, so 30-70 gives the image 30 percent.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const LAYOUT_IMAGE_WIDTH = [
 		'50-50' => 50,
@@ -66,7 +66,7 @@ final class PostRoundup {
 	/**
 	 * Card items the author can show or hide.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const DISPLAY_ITEMS = [ 'image', 'title', 'author', 'date', 'excerpt', 'button' ];
 
@@ -74,7 +74,7 @@ final class PostRoundup {
 	 * Whether each card item shows when the block stores no choice. Author and date
 	 * are opt-in, so roundups made before they existed send exactly what they did.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const DISPLAY_DEFAULTS = [
 		'image'   => true,
@@ -88,7 +88,7 @@ final class PostRoundup {
 	/**
 	 * Most card columns a roundup can have. Matches what one beehiiv columns block accepts.
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public const MAX_COLUMNS = 3;
 
@@ -99,7 +99,7 @@ final class PostRoundup {
 	 * Register hooks.
 	 *
 	 * @return void
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function init(): void {
 		add_filter( 'allowed_block_types_all', [ self::class, 'filter_allowed_blocks' ], 10, 2 );
@@ -119,7 +119,7 @@ final class PostRoundup {
 	 * @param array<string, mixed> $query_args Search query arguments.
 	 * @param WP_REST_Request      $request    REST request.
 	 * @return array<string, mixed>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function include_scheduled_in_search( $query_args, $request ) {
 		if ( ! is_array( $query_args )
@@ -149,7 +149,7 @@ final class PostRoundup {
 	 * @param string   $where SQL where clause.
 	 * @param WP_Query $query The query.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function limit_scheduled_to_author( $where, $query ) {
 		$author = $query instanceof WP_Query ? absint( $query->get( 'beehiiv_scheduled_author' ) ) : 0;
@@ -176,7 +176,7 @@ final class PostRoundup {
 	 *
 	 * @param int[] $ids Post IDs.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function readable_ids( array $ids ): array {
 		return array_values(
@@ -195,7 +195,7 @@ final class PostRoundup {
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @param string               $key   `categories` or `tags`.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function terms( array $attrs, string $key ): array {
 		$ids = [];
@@ -218,7 +218,7 @@ final class PostRoundup {
 	 * @param bool|string[]           $allowed Allowed block names, or true for all.
 	 * @param WP_Block_Editor_Context $context Editor context.
 	 * @return bool|string[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function filter_allowed_blocks( $allowed, $context ) {
 		$post = $context instanceof WP_Block_Editor_Context ? $context->post : null;
@@ -243,7 +243,7 @@ final class PostRoundup {
 	 *
 	 * @param mixed $count Requested count.
 	 * @return int
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function clamp_count( $count ): int {
 		if ( ! is_numeric( $count ) ) {
@@ -258,7 +258,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function mode( array $attrs ): string {
 		return isset( $attrs['mode'] ) && self::MODE_MANUAL === $attrs['mode'] ? self::MODE_MANUAL : self::MODE_AUTO;
@@ -269,7 +269,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function picked_ids( array $attrs ): array {
 		$ids = [];
@@ -295,7 +295,7 @@ final class PostRoundup {
 	 * @param int[] $categories Category IDs to limit to. Empty lists every category.
 	 * @param int[] $tags       Tag IDs to limit to. Empty lists every tag.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function latest_ids( int $count, int $exclude_id, array $categories = [], array $tags = [] ): array {
 		$args = [
@@ -354,7 +354,7 @@ final class PostRoundup {
 	 * @param int   $exclude_id        Newsletter post ID.
 	 * @param bool  $include_scheduled Whether scheduled posts count as available.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function available_ids( array $ids, int $exclude_id, bool $include_scheduled = false ): array {
 		$available = [];
@@ -386,7 +386,7 @@ final class PostRoundup {
 	 * @param int                  $post_id Newsletter post ID.
 	 * @param string               $key     Snapshot key of the block.
 	 * @return int[]
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function resolve_ids( array $attrs, int $post_id, string $key ): array {
 		if ( self::MODE_MANUAL === self::mode( $attrs ) ) {
@@ -413,7 +413,7 @@ final class PostRoundup {
 	 * @param array<string, mixed> $attrs   Block attributes.
 	 * @param int|null             $ordinal Position among the top-level roundups, null when nested.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function block_key( array $attrs, ?int $ordinal ): string {
 		$uid = isset( $attrs['uid'] ) ? sanitize_key( (string) $attrs['uid'] ) : '';
@@ -431,7 +431,7 @@ final class PostRoundup {
 	 *
 	 * @param WP_Post $post Post.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function permalink( WP_Post $post ): string {
 		if ( 'future' === $post->post_status ) {
@@ -447,7 +447,7 @@ final class PostRoundup {
 	 *
 	 * @param int[] $ids Post IDs.
 	 * @return array<int, array<string, mixed>>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function cards( array $ids ): array {
 		$cards = [];
@@ -488,7 +488,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return array<string, bool>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function display( array $attrs ): array {
 		$stored  = isset( $attrs['display'] ) && is_array( $attrs['display'] ) ? $attrs['display'] : [];
@@ -508,7 +508,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return int
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function columns( array $attrs ): int {
 		$columns = $attrs['columns'] ?? 1;
@@ -521,7 +521,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return string `button` or `link`.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function cta_style( array $attrs ): string {
 		return isset( $attrs['ctaStyle'] ) && self::CTA_LINK === $attrs['ctaStyle'] ? self::CTA_LINK : self::CTA_BUTTON;
@@ -532,7 +532,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return string `full` or a key of {@see LAYOUT_IMAGE_WIDTH}.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function layout( array $attrs ): string {
 		$layout = $attrs['layout'] ?? self::LAYOUT_FULL;
@@ -545,7 +545,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return string `left` or `right`.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function image_placement( array $attrs ): string {
 		return isset( $attrs['imagePlacement'] ) && 'right' === $attrs['imagePlacement'] ? 'right' : 'left';
@@ -559,7 +559,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $attrs Block attributes.
 	 * @return array<int, array<string, string|int>> Edits keyed by post ID.
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function overrides( array $attrs ): array {
 		$overrides = [];
@@ -590,7 +590,7 @@ final class PostRoundup {
 	 *
 	 * @param mixed $value Stored value.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function plain_text( $value ): string {
 		if ( ! is_string( $value ) ) {
@@ -609,7 +609,7 @@ final class PostRoundup {
 	 * @param array<int, array<string, mixed>> $cards Cards from {@see cards()}.
 	 * @param array<string, mixed>             $attrs Block attributes.
 	 * @return array<int, array<string, mixed>>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function apply_settings( array $cards, array $attrs ): array {
 		$display   = self::display( $attrs );
@@ -681,7 +681,7 @@ final class PostRoundup {
 	 * @param int                  $post_id Newsletter post ID.
 	 * @param string               $key     Snapshot key of the block.
 	 * @return array<int, array<string, mixed>>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function expand( array $attrs, int $post_id, string $key ): array {
 		$blocks = [];
@@ -721,7 +721,7 @@ final class PostRoundup {
 	 *
 	 * @param array<int, array<int, array<string, mixed>>> $row Blocks of each card in the row.
 	 * @return array<int, array<string, mixed>>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function row_blocks( array $row ): array {
 		if ( 1 === count( $row ) ) {
@@ -748,7 +748,7 @@ final class PostRoundup {
 	 *
 	 * @param array<string, mixed> $card Card data.
 	 * @return string
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function meta_line( array $card ): string {
 		$parts = [];
@@ -776,7 +776,7 @@ final class PostRoundup {
 	 * @param string               $placement Image side for a split layout.
 	 * @param string               $cta_style `button` or `link`, how the Read more call to action looks.
 	 * @return array<int, array<string, mixed>>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function card_blocks(
 		array $card,
@@ -890,7 +890,7 @@ final class PostRoundup {
 	 * @param string                           $layout    A key of {@see LAYOUT_IMAGE_WIDTH}.
 	 * @param string                           $placement `left` or `right`.
 	 * @return array<string, mixed>
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	private static function split_blocks( array $image, array $text, string $layout, string $placement ): array {
 		unset( $image['imageAlignment'] );

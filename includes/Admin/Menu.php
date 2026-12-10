@@ -66,7 +66,7 @@ final class Menu {
 	 *
 	 * Runs on `admin_menu` after core adds the post type submenus (priority 10).
 	 *
-	 * @since x.x.x
+	 * @since 1.3.0
 	 */
 	public static function prune_for_non_administrators(): void {
 		global $submenu;
