@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-10T11:51:22+00:00\n"
+"POT-Creation-Date: 2026-12-10T11:53:49+00:00\n"
 "Project-Id-Version: beehiiv 1.3.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beehiiv\n"
 "X-Domain: beehiiv\n"
@@ -20,7 +20,8 @@ msgstr ""
 #: beehiiv.php:6
 #: includes/Admin/Menu.php:38
 #: includes/Blocks/Registry.php:47
-#: src/js/editor/post-settings/index.js:371
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:59
+#: src/js/editor/post-settings/index.js:372
 msgid "beehiiv"
 msgstr ""
 
@@ -1040,7 +1041,7 @@ msgid "Preview email"
 msgstr ""
 
 #: src/js/editor/post-settings/components/email-preview.js:190
-#: src/js/editor/post-settings/index.js:312
+#: src/js/editor/post-settings/index.js:313
 msgid "Email preview"
 msgstr ""
 
@@ -1214,8 +1215,16 @@ msgstr ""
 msgid "Templates are cached. Refresh to pull the latest from beehiiv after adding, renaming, or deleting one."
 msgstr ""
 
+#. translators: %d: number of Custom HTML blocks.
+#: src/js/editor/post-settings/components/omitted-blocks-notice.js:33
+#, js-format
+msgid "%d Custom HTML block has script or iframe elements that will not be included in this newsletter."
+msgid_plural "%d Custom HTML blocks have script or iframe elements that will not be included in this newsletter."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of omitted blocks.
-#: src/js/editor/post-settings/components/omitted-blocks-notice.js:28
+#: src/js/editor/post-settings/components/omitted-blocks-notice.js:74
 #, js-format
 msgid "%d block will be omitted from this newsletter."
 msgid_plural "%d blocks will be omitted from this newsletter."
@@ -1268,67 +1277,79 @@ msgstr ""
 msgid "A leftover test draft may still be in beehiiv. You can delete it there."
 msgstr ""
 
-#: src/js/editor/post-settings/filters/with-omitted-block-indicator.js:52
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:62
+msgid "Newsletter only"
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:63
+msgid "Send this block to the newsletter only. It does not show on your site."
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:121
+msgid "Script and iframe elements are not included in the newsletter."
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-omitted-block-indicator.js:41
 msgid "Not included in beehiiv newsletter"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:175
+#: src/js/editor/post-settings/index.js:176
 msgid "Newsletter title"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:176
+#: src/js/editor/post-settings/index.js:177
 msgid "Used as the email subject line. Leave empty to use the post title."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:188
+#: src/js/editor/post-settings/index.js:189
 msgid "Newsletter subtitle"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:189
+#: src/js/editor/post-settings/index.js:190
 msgid "Shown as the beehiiv post subtitle. Leave empty for no subtitle."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:200
+#: src/js/editor/post-settings/index.js:201
 msgid "Show title and subtitle in email"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:201
+#: src/js/editor/post-settings/index.js:202
 msgid "Shows the newsletter title and subtitle in the beehiiv email. Off by default."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:248
+#: src/js/editor/post-settings/index.js:249
 msgid "The newsletter can only be sent once and cannot be undone."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:272
+#: src/js/editor/post-settings/index.js:273
 msgid "Snippet newsletter"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:278
+#: src/js/editor/post-settings/index.js:279
 msgid "Send a snippet newsletter with a \"Read More\" button to the full post."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:286
+#: src/js/editor/post-settings/index.js:287
 msgid "Insert the \"More\" block in your post to mark where the snippet ends."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:304
+#: src/js/editor/post-settings/index.js:305
 msgid "Pick a post template for this post to send a test email."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:317
+#: src/js/editor/post-settings/index.js:318
 msgid "Test email"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:423
+#: src/js/editor/post-settings/index.js:424
 msgid "Yes"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:424
+#: src/js/editor/post-settings/index.js:425
 msgid "No"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:431
+#: src/js/editor/post-settings/index.js:432
 msgid "Send to newsletter:"
 msgstr ""
 
