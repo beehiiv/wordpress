@@ -12,8 +12,11 @@ const DEFAULT_CONFIG = {
 	hasPostTemplate: false,
 	publicationId: '',
 	defaultPostTemplateId: '',
+	gateFormId: '',
 	requireTemplateChoice: false,
 	canPublishPosts: false,
+	supportedPostTypes: [ 'post' ],
+	newsletterPostType: 'beehiiv_newsletter',
 	defaultPublicationId: '',
 	publications: [],
 };
