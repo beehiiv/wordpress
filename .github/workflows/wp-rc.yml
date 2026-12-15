@@ -1,0 +1,109 @@
+name: WordPress RC
+
+# Runs the PHPUnit tests against the newest WordPress release candidate.
+#
+# This is a warning, not a gate. It lives in its own workflow so a failure here
+# shows as a failed check on the pull request without changing the result of the
+# `Test` workflow. Do NOT add "PHPUnit (WP release candidate)" to the repository's
+# required status checks: a broken release candidate must not block merging.
+#
+# When WordPress.org lists no release candidate, the test job is skipped.
+
+on:
+  pull_request:
+  schedule:
+    # Mondays at 06:00 UTC.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: wp-rc-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  find-rc:
+    name: Find WordPress release candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.find.outputs.version }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Look up the newest release candidate
+        id: find
+        run: |
+          version="$(node scripts/find-wp-rc.js)"
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          if [ -n "${version}" ]; then
+            echo "Newest WordPress release candidate: ${version}" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No WordPress release candidate is available. The test job is skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  unit-tests-rc:
+    name: "PHPUnit (WP release candidate)"
+    needs: find-rc
+    if: needs.find-rc.outputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        env:
+          update: "true"
+        with:
+          php-version: "8.4.27"
+          tools: composer:v2
+          coverage: none
+
+      - name: Verify host PHP security version
+        run: node scripts/check-php-version.js
+
+      - name: Install Composer dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Pin wp-env PHP/WP core version
+        run: npm run env:set-version -- --php=8.4 --wp=${{ needs.find-rc.outputs.version }}
+
+      - name: Start wp-env
+        run: npm run env:start
+
+      - name: Run PHPUnit
+        run: npx wp-env run tests-cli -- bash -c "cd wp-content/plugins/$(basename "$GITHUB_WORKSPACE") && composer test:unit"
+
+      - name: Generate PHPUnit dashboard
+        if: always() && hashFiles('tests/phpunit/test-results/junit.xml') != ''
+        run: node tests/phpunit/report/generate-dashboard.js --label="PHP 8.4 / WP ${{ needs.find-rc.outputs.version }}"
+
+      - name: Upload PHPUnit dashboard
+        if: always() && hashFiles('tests/phpunit/test-results/**') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phpunit-report-wp-rc
+          path: tests/phpunit/test-results
+          retention-days: 7
+
+      - name: Stop wp-env
+        if: always()
+        run: npm run env:stop

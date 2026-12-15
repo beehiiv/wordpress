@@ -52,6 +52,47 @@ function createPost( title ) {
 	return id;
 }
 
+function createGatedPost( title ) {
+	const body =
+		'<!-- wp:beehiiv/gated-content {"formId":""} -->' +
+		'<!-- wp:paragraph --><p>The first lines of the story.</p><!-- /wp:paragraph -->' +
+		'<!-- wp:beehiiv/gated-content-divider /-->' +
+		'<!-- wp:paragraph --><p>The rest, for subscribers.</p><!-- /wp:paragraph -->' +
+		'<!-- /wp:beehiiv/gated-content -->';
+	const out = php( `
+		$id = wp_insert_post( wp_slash( array(
+			"post_type" => "post",
+			"post_title" => ${ JSON.stringify( title ) },
+			"post_status" => "draft",
+			"post_content" => ${ JSON.stringify( body ) },
+		) ) );
+		echo "ID=" . $id;
+	` );
+	const id = Number( /ID=(\d+)/.exec( out )[ 1 ] );
+	ids.push( id );
+	return id;
+}
+
+async function openEditor( page, postId ) {
+	await page.goto( `/wp-admin/post.php?post=${ postId }&action=edit` );
+	await page.waitForSelector( 'iframe[name="editor-canvas"]', {
+		timeout: 20000,
+	} );
+	await dismissGuide( page );
+	await page.evaluate( () => {
+		const { select, dispatch } = window.wp.data;
+		const block = select( 'core/block-editor' )
+			.getBlocks()
+			.find( ( b ) => b.name === 'beehiiv/gated-content' );
+		dispatch( 'core/block-editor' ).selectBlock( block.clientId );
+		dispatch( 'core/interface' ).enableComplementaryArea(
+			'core/edit-post',
+			'edit-post/block'
+		);
+	} );
+	await expect( page.getByLabel( 'Subscribe form ID' ) ).toBeVisible();
+}
+
 async function dismissGuide( page ) {
 	const close = page.locator( '.components-modal__header button' ).first();
 	if ( await close.isVisible().catch( () => false ) ) {
@@ -109,6 +150,23 @@ test( 'Subscriber gating: full walkthrough', async ( { page } ) => {
 		route.abort()
 	);
 
+	// 0. Editor warning: no form ID anywhere yet -------------------------------
+	const warnPostId = createGatedPost( 'A gated post, before any default' );
+	await caption(
+		page,
+		'Before the settings: a gated block with no form ID, and no default form yet',
+		0
+	);
+	await openEditor( page, warnPostId );
+	const notice = page.locator( '.beehiiv-gated-content__form-id-notice' );
+	await expect( notice ).toBeVisible();
+	await point( page, notice, 1500 );
+	await caption(
+		page,
+		'The block warns the editor: with no form ID, readers see the full content',
+		4500
+	);
+
 	// 1. Settings: site-wide defaults -----------------------------------------
 	await page.goto( '/wp-admin/admin.php?page=beehiiv' );
 	await expect(
@@ -164,6 +222,18 @@ test( 'Subscriber gating: full walkthrough', async ( { page } ) => {
 		FORM_ID
 	);
 	await caption( page, 'Saved', 1500 );
+	await openEditor( page, warnPostId );
+	await expect( notice ).toHaveCount( 0 );
+	await expect( page.getByLabel( 'Subscribe form ID' ) ).toHaveAttribute(
+		'placeholder',
+		FORM_ID
+	);
+	await point( page, page.getByLabel( 'Subscribe form ID' ), 1200 );
+	await caption(
+		page,
+		'With the default saved, the warning is gone and the form ID field shows the default',
+		4500
+	);
 
 	// 2. Editor: add the Gated Content block --------------------------------
 	const postId = createPost( 'The weekly briefing' );

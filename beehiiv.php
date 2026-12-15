@@ -2,11 +2,11 @@
 /**
  * Plugin Name: beehiiv
  * Description: Official beehiiv WordPress plugin. Publish posts as newsletters and grow your audience with beehiiv.
- * Version: 1.2.0
+ * Version: 1.3.0
  * Author: beehiiv
  * Text Domain: beehiiv
  * Domain Path: /languages
- * Requires at least: 6.8
+ * Requires at least: 7.0
  * Requires PHP: 7.4
  *
  * License: GPL-2.0-or-later
@@ -18,7 +18,7 @@
 defined( 'ABSPATH' ) || exit;
 
 if ( ! defined( 'BEEHIIV_VERSION' ) ) {
-	define( 'BEEHIIV_VERSION', '1.2.0' );
+	define( 'BEEHIIV_VERSION', '1.3.0' );
 }
 
 if ( ! defined( 'BEEHIIV_PLUGIN_FILE' ) ) {

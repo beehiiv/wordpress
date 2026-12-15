@@ -5,26 +5,15 @@ import { __ } from '@wordpress/i18n';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { addFilter } from '@wordpress/hooks';
 
-import { useBeehiivPostMeta } from '../hooks/use-beehiiv-post-meta';
-import { useIsBeehiivSidebarOpen } from '../hooks/use-is-sidebar-open';
+import { useShowNewsletterMarks } from '../hooks/use-newsletter-marks';
 import { useIsOmittedBlock } from '../hooks/use-omitted-blocks';
 
 // Custom hook to determine if a block should show an omitted block indicator.
 function useShowOmittedBlockIndicators( clientId ) {
-	const beehiivMeta = useBeehiivPostMeta();
 	const isOmittedBlock = useIsOmittedBlock( clientId );
-	const isSidebarOpen = useIsBeehiivSidebarOpen();
+	const showMarks = useShowNewsletterMarks();
 
-	// A linked newsletter that is still scheduled keeps syncing edits, so its
-	// omitted blocks are marked too. A sent newsletter no longer changes.
-	const isQueued =
-		!! beehiivMeta?.sendToNewsletter && ! beehiivMeta.newsletterAlreadySent;
-	const isScheduled =
-		!! beehiivMeta?.newsletterAlreadySent &&
-		! beehiivMeta.newsletterPublished;
-
-	// The marks only show while the beehiiv sidebar is open.
-	return isSidebarOpen && ( isQueued || isScheduled ) && isOmittedBlock;
+	return showMarks && isOmittedBlock;
 }
 
 // Higher order component that marks blocks omitted from the newsletter. It adds a class and a

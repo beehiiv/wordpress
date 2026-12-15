@@ -5,16 +5,62 @@ import { _n, sprintf } from '@wordpress/i18n';
 
 import PostSettingsNotice from './post-settings-notice';
 import { useOmittedBlockCount } from '../hooks/use-omitted-blocks';
+import { useUnsupportedHtmlBlockCount } from '../hooks/use-unsupported-html-blocks';
 
 /**
- * @return {import('react').JSX.Element|null} Omitted blocks message or null.
+ * Message for Custom HTML blocks whose script or iframe elements are left out.
+ *
+ * It is drawn like the omitted-block message and sits next to it.
+ *
+ * @return {import('react').JSX.Element|null} Message or null.
+ */
+function UnsupportedHtmlNoticeMessage() {
+	const unsupportedHtmlCount = useUnsupportedHtmlBlockCount();
+
+	if ( unsupportedHtmlCount < 1 ) {
+		return null;
+	}
+
+	return (
+		<p className="beehiiv-post-settings-notice__omitted beehiiv-post-settings-notice__unsupported-html">
+			<span
+				className="beehiiv-post-settings-notice__omitted-icon dashicons dashicons-hidden"
+				aria-hidden="true"
+			/>
+
+			{ sprintf(
+				/* translators: %d: number of Custom HTML blocks. */
+				_n(
+					'%d Custom HTML block has script or iframe elements that will not be included in this newsletter.',
+					'%d Custom HTML blocks have script or iframe elements that will not be included in this newsletter.',
+					unsupportedHtmlCount,
+					'beehiiv'
+				),
+				unsupportedHtmlCount
+			) }
+		</p>
+	);
+}
+
+/**
+ * @return {import('react').JSX.Element|null} Omitted blocks messages or null.
  */
 export function OmittedBlocksNoticeMessage() {
 	const omittedBlockCount = useOmittedBlockCount();
 
-	if ( omittedBlockCount < 1 ) {
-		return null;
-	}
+	return (
+		<>
+			{ omittedBlockCount > 0 && <OmittedBlocksCountMessage /> }
+			<UnsupportedHtmlNoticeMessage />
+		</>
+	);
+}
+
+/**
+ * @return {import('react').JSX.Element} Omitted blocks count message.
+ */
+function OmittedBlocksCountMessage() {
+	const omittedBlockCount = useOmittedBlockCount();
 
 	return (
 		<p className="beehiiv-post-settings-notice__omitted">
@@ -47,8 +93,9 @@ export function OmittedBlocksNoticeMessage() {
  */
 export function OmittedBlocksNotice() {
 	const omittedBlockCount = useOmittedBlockCount();
+	const unsupportedHtmlCount = useUnsupportedHtmlBlockCount();
 
-	if ( omittedBlockCount < 1 ) {
+	if ( omittedBlockCount + unsupportedHtmlCount < 1 ) {
 		return null;
 	}
 

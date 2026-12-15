@@ -11,6 +11,7 @@ use Beehiiv\Admin\Options;
 use Beehiiv\API\Resources\AdvertisementOpportunities;
 use Beehiiv\Editor\Meta;
 use Beehiiv\Newsletter\Converters\ColumnsBlockConverter;
+use Beehiiv\Newsletter\Converters\HtmlBlockConverter;
 use Beehiiv\Newsletter\Converters\GroupBlockConverter;
 use Beehiiv\Newsletter\Converters\MediaTextBlockConverter;
 use Beehiiv\Newsletter\Converters\TableBlockConverter;
@@ -39,10 +40,13 @@ defined( 'ABSPATH' ) || exit;
  * - `core/separator` — beehiiv `content_break`
  * - `core/more` — snippet newsletters only; beehiiv Read More `button` via `convert_more_block()`
  * - `beehiiv/advertisement` — beehiiv `advertisement` block via `convert_advertisement_block()`
+ * - `beehiiv/post-roundup` — newsletters only; `PostRoundup::expand()` makes image, text and button blocks
  *
  * - `core/group` — `convert_group_block()` (beehiiv `section` block holding the converted inner
  *   blocks; only for posts whose first sync used sections, see `PostSettingsBuilder`; a Group
- *   inside a Group is omitted because beehiiv sections cannot hold sections)
+ *   inside a Group is omitted because beehiiv sections cannot hold sections; a Columns or
+ *   Media & Text block inside a Group is omitted too, because beehiiv sections cannot hold
+ *   columns)
  *
  * `core/group` is skipped at the top level for posts first synced before section support.
  * A `core/columns` block with more than 3 columns is omitted. A `core/columns` block
@@ -73,11 +77,13 @@ final class BlockConverter {
 			}
 		}
 
-		$is_send_newsletter_snippet = (bool) get_post_meta(
-			$post_object->ID,
-			Meta::SEND_TO_NEWSLETTER_SNIPPET,
-			true
-		);
+		// Newsletters have no public post to link to, so snippet mode never applies.
+		$is_send_newsletter_snippet = ! ContentTypes::is_newsletter( $post_object->post_type )
+			&& (bool) get_post_meta(
+				$post_object->ID,
+				Meta::SEND_TO_NEWSLETTER_SNIPPET,
+				true
+			);
 
 		$converted_blocks = self::convert_blocks(
 			$wp_blocks,
@@ -100,6 +106,8 @@ final class BlockConverter {
 	 * @param WP_Post                          $post_object                Post object.
 	 * @param bool                             $is_send_newsletter_snippet Whether snippet mode is enabled.
 	 * @param bool                             $convert_groups             Whether Group blocks become sections.
+	 * @param bool                             $is_nested                  Whether the blocks sit inside a beehiiv
+	 *                                                                      section. A section cannot hold columns.
 	 * @return array<int, array<string, mixed>>
 	 * @since 1.0.0
 	 */
@@ -107,9 +115,11 @@ final class BlockConverter {
 		array $wp_blocks,
 		WP_Post $post_object,
 		bool $is_send_newsletter_snippet,
-		bool $convert_groups = false
+		bool $convert_groups = false,
+		bool $is_nested = false
 	): array {
-		$beehiiv_blocks = [];
+		$beehiiv_blocks  = [];
+		$roundup_ordinal = 0;
 
 		foreach ( $wp_blocks as $wp_block ) {
 			if ( empty( $wp_block['blockName'] ) ) {
@@ -137,6 +147,25 @@ final class BlockConverter {
 				continue;
 			}
 
+			// A beehiiv section cannot hold a columns block, so these are omitted with their contents.
+			if ( $is_nested && in_array( $block_name, [ 'core/columns', 'core/media-text' ], true ) ) {
+				continue;
+			}
+
+			if ( PostRoundup::BLOCK === $block_name ) {
+				$attrs = (array) ( $wp_block['attrs'] ?? [] );
+				$key   = PostRoundup::block_key( $attrs, $is_nested ? null : $roundup_ordinal++ );
+
+				// A roundup left in a regular post is ignored.
+				if ( ContentTypes::is_newsletter( $post_object->post_type ) ) {
+					$beehiiv_blocks = array_merge(
+						$beehiiv_blocks,
+						PostRoundup::expand( $attrs, $post_object->ID, $key )
+					);
+				}
+				continue;
+			}
+
 			if ( 'core/buttons' === $block_name ) {
 				$button_blocks  = self::convert_buttons_block( $wp_block );
 				$beehiiv_blocks = array_merge( $beehiiv_blocks, $button_blocks );
@@ -150,7 +179,22 @@ final class BlockConverter {
 			}
 
 			if ( 'core/columns' === $block_name ) {
-				$beehiiv_blocks = array_merge( $beehiiv_blocks, self::convert_columns_block_to_blocks( $wp_block ) );
+				$beehiiv_blocks = array_merge(
+					$beehiiv_blocks,
+					self::convert_columns_block_to_blocks( $wp_block, $post_object )
+				);
+				continue;
+			}
+
+			if ( 'core/media-text' === $block_name ) {
+				$trailing_blocks = [];
+				$media_text      = self::convert_media_text_block( $wp_block, $trailing_blocks );
+
+				if ( ! empty( $media_text ) ) {
+					$beehiiv_blocks[] = $media_text;
+				}
+
+				$beehiiv_blocks = array_merge( $beehiiv_blocks, $trailing_blocks );
 				continue;
 			}
 
@@ -170,10 +214,12 @@ final class BlockConverter {
 	 * The Group's inner blocks are converted with the same rules as top-level blocks and
 	 * placed in the section in their original order. A Group nested inside a Group is
 	 * omitted with its inner blocks, because a beehiiv section cannot hold another section
-	 * and sending one makes beehiiv reject the whole post. The Group's background colour, text
-	 * colour, padding, margin and border go in the section's `visual_settings`; every other setting is
-	 * left at beehiiv defaults. Returns an empty array when no inner block converts, so no empty section
-	 * is sent. Snippet-only blocks are omitted inside a section.
+	 * and sending one makes beehiiv reject the whole post. A Columns or Media & Text block inside
+	 * the Group is omitted for the same reason: a section cannot hold a columns block. The Group's
+	 * background colour, text colour, padding, margin and border go in the section's
+	 * `visual_settings`; every other setting is left at beehiiv defaults. Returns an empty array
+	 * when no inner block converts, so no empty section is sent. Snippet-only blocks are omitted
+	 * inside a section.
 	 *
 	 * @param array<string, mixed> $wp_block    Parsed core/group block.
 	 * @param WP_Post              $post_object Post object.
@@ -185,7 +231,8 @@ final class BlockConverter {
 			$wp_block['innerBlocks'] ?? [],
 			$post_object,
 			false,
-			false
+			false,
+			true
 		);
 
 		if ( empty( $inner_blocks ) ) {
@@ -235,6 +282,8 @@ final class BlockConverter {
 				return self::convert_embed_block( $wp_block );
 			case 'core/media-text':
 				return self::convert_media_text_block( $wp_block );
+			case 'core/html':
+				return HtmlBlockConverter::convert( $wp_block );
 			case 'beehiiv/advertisement':
 				return self::convert_advertisement_block( $wp_block );
 		}
@@ -614,11 +663,12 @@ final class BlockConverter {
 	 * block nested inside a column is not converted to a columns block: its inner
 	 * blocks follow the outer columns block at the top level.
 	 *
-	 * @param array<string, mixed> $wp_block Parsed block.
+	 * @param array<string, mixed> $wp_block    Parsed block.
+	 * @param WP_Post|null         $post_object Post being converted. Lets a Post Roundup inside a column expand.
 	 * @return array<int, array<string, mixed>>
 	 * @since 1.2.0
 	 */
-	public static function convert_columns_block_to_blocks( array $wp_block ): array {
+	public static function convert_columns_block_to_blocks( array $wp_block, ?WP_Post $post_object = null ): array {
 		if ( 'core/columns' !== ( $wp_block['blockName'] ?? '' ) ) {
 			return [];
 		}
@@ -631,6 +681,7 @@ final class BlockConverter {
 		$column_blocks         = [];
 		$converted_columns     = [];
 		$nested_blocks         = [];
+		$html_blocks           = [];
 
 		foreach ( $wp_block['innerBlocks'] ?? [] as $column_block ) {
 			if ( 'core/column' !== ( $column_block['blockName'] ?? '' ) ) {
@@ -640,7 +691,9 @@ final class BlockConverter {
 			$column_blocks[]     = $column_block;
 			$converted_columns[] = self::convert_layout_block_inner_blocks(
 				$column_block['innerBlocks'] ?? [],
-				$nested_blocks
+				$nested_blocks,
+				$html_blocks,
+				$post_object
 			);
 		}
 
@@ -678,7 +731,7 @@ final class BlockConverter {
 			ColumnsBlockConverter::resolve_stack_on_mobile( $attrs, $inner_html )
 		);
 
-		return array_values( array_filter( array_merge( [ $columns_block ], $nested_blocks ) ) );
+		return array_values( array_filter( array_merge( [ $columns_block ], $nested_blocks, $html_blocks ) ) );
 	}
 
 	/**
@@ -690,14 +743,23 @@ final class BlockConverter {
 	 * added to it for the caller to emit at the top level. Without it, the nested block
 	 * is omitted.
 	 *
+	 * A Post Roundup expands in place when the post is a newsletter. Its cards are sent
+	 * one card wide and full width, because a beehiiv column cannot hold another
+	 * columns block.
+	 *
 	 * @param array<int, array<string, mixed>>      $wp_blocks     Parsed inner blocks.
 	 * @param array<int, array<string, mixed>>|null $nested_blocks Receives the inner blocks of nested columns.
+	 * @param array<int, array<string, mixed>>|null $html_blocks   Receives the HTML blocks of inner Custom HTML
+	 *                                                             blocks, which a column cannot hold.
+	 * @param WP_Post|null                          $post_object   Post being converted.
 	 * @return array<int, array<string, mixed>>
 	 * @since 1.0.0
 	 */
 	private static function convert_layout_block_inner_blocks(
 		array $wp_blocks,
-		?array &$nested_blocks = null
+		?array &$nested_blocks = null,
+		?array &$html_blocks = null,
+		?WP_Post $post_object = null
 	): array {
 		$beehiiv_blocks = [];
 
@@ -714,13 +776,58 @@ final class BlockConverter {
 						if ( 'core/column' === ( $nested_column['blockName'] ?? '' ) ) {
 							$nested_converted = self::convert_layout_block_inner_blocks(
 								$nested_column['innerBlocks'] ?? [],
-								$nested_blocks
+								$nested_blocks,
+								$html_blocks,
+								$post_object
 							);
 							$nested_blocks    = array_merge( $nested_blocks, $nested_converted );
 						}
 					}
 				}
 
+				continue;
+			}
+
+			// A beehiiv column cannot hold an HTML block, so the snippet is handed to the caller
+			// to emit right after the parent block. Without a caller to receive it, it is omitted.
+			if ( 'core/html' === $block_name ) {
+				$html_block = HtmlBlockConverter::convert( $wp_block );
+
+				if ( null !== $html_blocks && ! empty( $html_block ) ) {
+					$html_blocks[] = $html_block;
+				}
+
+				continue;
+			}
+
+			// A Media & Text block hands back the HTML blocks it holds, which follow it. They are
+			// passed up to this loop's caller too, so they are not lost inside a column.
+			if ( 'core/media-text' === $block_name ) {
+				$trailing_blocks = [];
+				$media_text      = self::convert_media_text_block( $wp_block, $trailing_blocks );
+
+				if ( ! empty( $media_text ) ) {
+					$beehiiv_blocks[] = $media_text;
+				}
+
+				if ( null !== $html_blocks ) {
+					$html_blocks = array_merge( $html_blocks, $trailing_blocks );
+				}
+
+				continue;
+			}
+
+			if ( PostRoundup::BLOCK === $block_name ) {
+				if ( $post_object instanceof WP_Post && ContentTypes::is_newsletter( $post_object->post_type ) ) {
+					$attrs            = (array) ( $wp_block['attrs'] ?? [] );
+					$attrs['layout']  = PostRoundup::LAYOUT_FULL;
+					$attrs['columns'] = 1;
+
+					$beehiiv_blocks = array_merge(
+						$beehiiv_blocks,
+						PostRoundup::expand( $attrs, $post_object->ID, PostRoundup::block_key( $attrs, null ) )
+					);
+				}
 				continue;
 			}
 
@@ -1110,11 +1217,13 @@ final class BlockConverter {
 	 * entirely. Respects media position, column widths, vertical alignment, and
 	 * mobile stacking.
 	 *
-	 * @param array<string, mixed> $wp_block Parsed block.
+	 * @param array<string, mixed>                  $wp_block        Parsed block.
+	 * @param array<int, array<string, mixed>>|null $trailing_blocks Receives the HTML blocks of inner Custom HTML
+	 *                                                               blocks, to emit after the returned block.
 	 * @return array<string, mixed>
 	 * @since 1.0.0
 	 */
-	public static function convert_media_text_block( array $wp_block ): array {
+	public static function convert_media_text_block( array $wp_block, ?array &$trailing_blocks = null ): array {
 		$attrs        = $wp_block['attrs'] ?? [];
 		$inner_html   = (string) ( $wp_block['innerHTML'] ?? '' );
 		$inner_blocks = $wp_block['innerBlocks'] ?? [];
@@ -1134,13 +1243,20 @@ final class BlockConverter {
 			return [];
 		}
 
-		$content_blocks = self::convert_layout_block_inner_blocks( $inner_blocks );
+		$html_blocks    = [];
+		$content_nested = null;
+		$content_blocks = self::convert_layout_block_inner_blocks( $inner_blocks, $content_nested, $html_blocks );
 
 		if ( empty( $content_blocks ) && '' !== $inner_html ) {
 			$content_html = MediaTextBlockConverter::extract_content_inner_html( $inner_html );
 
 			if ( '' !== $content_html ) {
-				$content_blocks = self::convert_layout_block_inner_blocks( parse_blocks( $content_html ) );
+				$html_blocks    = [];
+				$content_blocks = self::convert_layout_block_inner_blocks(
+					parse_blocks( $content_html ),
+					$content_nested,
+					$html_blocks
+				);
 			}
 		}
 
@@ -1172,6 +1288,10 @@ final class BlockConverter {
 
 		if ( empty( $columns ) ) {
 			return [];
+		}
+
+		if ( null !== $trailing_blocks ) {
+			$trailing_blocks = $html_blocks;
 		}
 
 		return ColumnsBlockConverter::build_beehiiv_columns_block( $columns, $stack_on_mobile );
