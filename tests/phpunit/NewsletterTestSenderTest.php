@@ -406,6 +406,9 @@ class NewsletterTestSenderTest extends WP_UnitTestCase {
 		$this->assertFalse( TestSender::is_linked_newsletter_sent( $post_id ) );
 		$this->assertTrue( TestSender::check_eligibility( $post_id ) );
 
+		// The eligibility check above makes its own permissions request; only count the send.
+		$this->requests = [];
+
 		$result = TestSender::send( $post_id, [ 'a@example.com' ] );
 
 		$this->assertIsArray( $result );
