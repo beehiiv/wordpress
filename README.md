@@ -4,7 +4,7 @@ Your beehiiv newsletters, launched straight from the WordPress editor.
 
 ## Prerequisites
 
--   [Node.js](https://nodejs.org/) (version from `.nvmrc`, currently 20) and npm
+-   [Node.js](https://nodejs.org/) (version from `.nvmrc`, currently 22) and npm
 -   [Composer](https://getcomposer.org/)
 -   [Docker](https://www.docker.com/) — only if you use wp-env
 -   **PHP 8.4.27** for the default development environment (`mise install` uses `mise.toml`)
