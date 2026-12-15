@@ -71,7 +71,7 @@
 		"@wordpress/hooks": "^4.45.0",
 		"@wordpress/i18n": "^6.18.0",
 		"@wordpress/icons": "^11.3.0",
-		"@wordpress/plugins": "^7.45.0",
+		"@wordpress/plugins": "^8.3.0",
 		"@wordpress/prettier-config": "^4.46.0",
 		"@wordpress/scripts": "^32.1.0",
 		"@wordpress/stylelint-config": "^23.38.0",
