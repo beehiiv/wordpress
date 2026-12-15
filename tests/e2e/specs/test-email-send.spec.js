@@ -1528,7 +1528,11 @@ test.describe( 'Test Email Send (PRD-06.5)', () => {
 	test( 'AC-026: right after an email preview, without reloading, Send test email tests the linked draft the preview created', async ( {
 		page,
 	} ) => {
-		const postId = createPost( { title: 'AC-026 post' } );
+		// The Preview email button only shows when the post sends to the newsletter.
+		const postId = createPost( {
+			title: 'AC-026 post',
+			meta: { _beehiiv_send_to_newsletter: '1' },
+		} );
 		const previewHtml = '<html><body><h1>AC-026 preview</h1></body></html>';
 		mockBeehiivPosts( {
 			get: {
