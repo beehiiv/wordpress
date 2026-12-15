@@ -37,13 +37,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { compatibility: "7.4", php: "8.4.27" }
-          - { compatibility: "8.0", php: "8.4.27" }
-          - { compatibility: "8.1", php: "8.4.27" }
-          - { compatibility: "8.2", php: "8.2.35" }
-          - { compatibility: "8.3", php: "8.3.36" }
-          - { compatibility: "8.4", php: "8.4.27" }
-          - { compatibility: "8.5", php: "8.5.12" }
+          - { compatibility: "7.4", php: "8.4.28" }
+          - { compatibility: "8.0", php: "8.4.28" }
+          - { compatibility: "8.1", php: "8.4.28" }
+          - { compatibility: "8.2", php: "8.2.36" }
+          - { compatibility: "8.3", php: "8.3.37" }
+          - { compatibility: "8.4", php: "8.4.28" }
+          - { compatibility: "8.5", php: "8.5.13" }
 
     steps:
       - name: Checkout
