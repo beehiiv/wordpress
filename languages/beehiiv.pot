@@ -2,99 +2,169 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: beehiiv 1.2.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beehiiv\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-12T16:55:02+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2026-12-10T11:53:49+00:00\n"
+"Project-Id-Version: beehiiv 1.3.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/beehiiv\n"
 "X-Domain: beehiiv\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #. Author of the plugin
-#: beehiiv.php
-#: includes/Admin/Menu.php:32
-#: includes/Blocks/Registry.php:45
-#: src/js/editor/post-settings/index.js:339
+#: beehiiv.php:3
+#: beehiiv.php:6
+#: includes/Admin/Menu.php:38
+#: includes/Blocks/Registry.php:47
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:59
+#: src/js/editor/post-settings/index.js:372
 msgid "beehiiv"
 msgstr ""
 
 #. Description of the plugin
-#: beehiiv.php
+#: beehiiv.php:4
 msgid "Official beehiiv WordPress plugin. Publish posts as newsletters and grow your audience with beehiiv."
 msgstr ""
 
-#: includes/Admin/Menu.php:31
+#: includes/Admin/Menu.php:37
+#: includes/Admin/Menu.php:50
 msgid "beehiiv Settings"
 msgstr ""
 
-#: includes/Admin/Registrar.php:63
+#: includes/Admin/Menu.php:51
+msgid "Settings"
+msgstr ""
+
+#: includes/Admin/Registrar.php:77
 #: src/js/editor/post-settings/components/newsletter-publication-select.js:92
 msgid "Publication"
 msgstr ""
 
-#: includes/Admin/Registrar.php:70
+#: includes/Admin/Registrar.php:84
 msgid "Default publication"
 msgstr ""
 
-#: includes/Admin/Registrar.php:81
+#: includes/Admin/Registrar.php:95
 msgid "Default post template"
 msgstr ""
 
-#: includes/Admin/Registrar.php:92
+#: includes/Admin/Registrar.php:106
 msgid "Template choice"
 msgstr ""
 
-#: includes/Admin/Registrar.php:108
-msgid "Default beehiiv publication and post template for newsletters sent from this site."
+#: includes/Admin/Registrar.php:125
+msgid "Subscriber gating"
 msgstr ""
 
 #: includes/Admin/Registrar.php:132
-#: src/js/admin/settings/index.js:259
+msgid "Default gate headline"
+msgstr ""
+
+#: includes/Admin/Registrar.php:141
+msgid "Default gate text"
+msgstr ""
+
+#: includes/Admin/Registrar.php:150
+msgid "Default subscribe form ID"
+msgstr ""
+
+#: includes/Admin/Registrar.php:159
+msgid "Unlock cookie lifetime"
+msgstr ""
+
+#: includes/Admin/Registrar.php:173
+msgid "Defaults for gated content blocks. A gated content block can override the headline and text."
+msgstr ""
+
+#: includes/Admin/Registrar.php:177
+msgid "Gated content stays in the page source. Gating prompts a subscription; it does not protect content."
+msgstr ""
+
+#: includes/Admin/Registrar.php:199
+msgid "Plain text. Leave blank to show no headline."
+msgstr ""
+
+#: includes/Admin/Registrar.php:220
+msgid "Plain text. Leave blank to show no text."
+msgstr ""
+
+#: includes/Admin/Registrar.php:242
+msgid "Used by every gated content block that has no form ID of its own."
+msgstr ""
+
+#: includes/Admin/Registrar.php:244
+#: src/js/blocks/subscribe-form/edit.js:44
+msgid "Paste the form ID from your beehiiv embed code (the value of data-beehiiv-form)."
+msgstr ""
+
+#: includes/Admin/Registrar.php:246
+msgid "The form must be Inline and set to Show a success message, not Redirect."
+msgstr ""
+
+#: includes/Admin/Registrar.php:271
+msgid "days"
+msgstr ""
+
+#. translators: 1: minimum days, 2: maximum days, 3: default days.
+#: includes/Admin/Registrar.php:277
+#, php-format
+msgid "How long a reader stays unlocked after subscribing. Whole days from %1$d to %2$d. Anything else uses %3$d."
+msgstr ""
+
+#: includes/Admin/Registrar.php:299
+msgid "Default beehiiv publication and post template for newsletters sent from this site."
+msgstr ""
+
+#: includes/Admin/Registrar.php:322
+#: src/js/admin/settings/index.js:285
 #: src/js/editor/post-settings/components/newsletter-publication-select.js:78
 msgid "Select a publication"
 msgstr ""
 
-#: includes/Admin/Registrar.php:166
+#: includes/Admin/Registrar.php:356
 #: src/js/admin/settings/index.js:25
 #: src/js/editor/post-settings/components/newsletter-publication-select.js:115
 msgid "Refresh publications"
 msgstr ""
 
-#: includes/Admin/Registrar.php:171
+#: includes/Admin/Registrar.php:361
 msgid "Preselected on new posts. Editors can choose a different publication for each post in the beehiiv sidebar."
 msgstr ""
 
-#: includes/Admin/Registrar.php:201
+#: includes/Admin/Registrar.php:392
 #: src/js/admin/settings/index.js:138
 msgid "No default template"
 msgstr ""
 
-#: includes/Admin/Registrar.php:236
+#: includes/Admin/Registrar.php:427
 #: src/js/admin/settings/index.js:21
 #: src/js/editor/post-settings/components/newsletter-template-select.js:251
 msgid "Refresh templates"
 msgstr ""
 
-#: includes/Admin/Registrar.php:241
+#: includes/Admin/Registrar.php:432
 #: src/js/admin/settings/index.js:59
 msgid "This publication has no post templates. Create a template in beehiiv, then refresh."
 msgstr ""
 
-#: includes/Admin/Registrar.php:250
+#: includes/Admin/Registrar.php:441
 msgid "Default newsletter template for this site. Refresh after changing templates in beehiiv."
 msgstr ""
 
-#: includes/Admin/Registrar.php:277
+#: includes/Admin/Registrar.php:468
 msgid "Require editors to choose a post template"
 msgstr ""
 
-#: includes/Admin/Registrar.php:282
+#: includes/Admin/Registrar.php:473
 msgid "When on, editors must pick a template for each new post. The default template is not applied automatically to those posts, and sending is blocked until a template is chosen."
+msgstr ""
+
+#: includes/Admin/SettingsPage.php:38
+msgid "Sorry, you are not allowed to access this page."
 msgstr ""
 
 #: includes/Admin/Views/connection.php:30
@@ -155,34 +225,34 @@ msgstr ""
 msgid "Read more in the documentation on the %s."
 msgstr ""
 
-#: includes/Admin/Views/settings-page.php:38
+#: includes/Admin/Views/settings-page.php:39
 #: src/js/blocks/advertisement/edit.js:157
 msgid "Learn more about plans."
 msgstr ""
 
 #. translators: 1: Max plan, 2: Enterprise plan, 3: pricing link.
-#: includes/Admin/Views/settings-page.php:53
+#: includes/Admin/Views/settings-page.php:54
 #, php-format
 msgid "Your connected beehiiv account doesn't have access to send newsletters. This integration requires the %1$s or %2$s plan. %3$s"
 msgstr ""
 
-#: includes/Admin/Views/settings-page.php:54
-#: includes/Admin/Views/settings-page.php:65
+#: includes/Admin/Views/settings-page.php:55
+#: includes/Admin/Views/settings-page.php:66
 msgid "Max"
 msgstr ""
 
-#: includes/Admin/Views/settings-page.php:55
-#: includes/Admin/Views/settings-page.php:66
+#: includes/Admin/Views/settings-page.php:56
+#: includes/Admin/Views/settings-page.php:67
 msgid "Enterprise"
 msgstr ""
 
 #. translators: 1: Max plan, 2: Enterprise plan, 3: pricing link.
-#: includes/Admin/Views/settings-page.php:64
+#: includes/Admin/Views/settings-page.php:65
 #, php-format
 msgid "The beehiiv integration is available to publications on the %1$s and %2$s plans. %3$s"
 msgstr ""
 
-#: includes/Admin/Views/settings-page.php:84
+#: includes/Admin/Views/settings-page.php:91
 msgid "Save settings"
 msgstr ""
 
@@ -196,6 +266,10 @@ msgstr ""
 #: includes/API/Resources/AdvertisementOpportunities.php:198
 #, php-format
 msgid "%1$s – %2$s"
+msgstr ""
+
+#: includes/Blocks/GatedContent.php:154
+msgid "Content unlocked."
 msgstr ""
 
 #: includes/Connection/Manager.php:57
@@ -233,33 +307,124 @@ msgstr ""
 msgid "beehiiv couldn't prepare the preview: %s"
 msgstr ""
 
+#: includes/Newsletter/NewsletterPostType.php:62
+#: includes/Newsletter/NewsletterPostType.php:72
+#: includes/Newsletter/NewsletterPostType.php:73
+msgid "Newsletters"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:63
+msgid "Newsletter"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:64
+msgid "Add New"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:65
+msgid "Add New Newsletter"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:66
+msgid "Edit Newsletter"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:67
+msgid "New Newsletter"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:68
+msgid "View Newsletter"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:69
+msgid "Search Newsletters"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:70
+msgid "No newsletters found."
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:71
+msgid "No newsletters found in Trash."
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:109
+#: src/js/blocks/post-roundup/edit.js:101
+#: src/js/blocks/post-roundup/edit.js:309
+msgid "Title"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:110
+msgid "beehiiv status"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:111
+#: src/js/blocks/post-roundup/edit.js:102
+#: src/js/blocks/post-roundup/edit.js:327
+msgid "Author"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:112
+#: src/js/blocks/post-roundup/edit.js:103
+#: src/js/blocks/post-roundup/edit.js:343
+msgid "Date"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:175
+msgid "Failed"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:177
+msgid "Scheduled"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:179
+msgid "Sent"
+msgstr ""
+
+#: includes/Newsletter/NewsletterPostType.php:181
+msgid "Not sent"
+msgstr ""
+
+#: includes/Newsletter/PostRoundup.php:479
+#: src/js/blocks/post-roundup/edit.js:105
+msgid "Read more"
+msgstr ""
+
+#. translators: %s: post author name.
+#: includes/Newsletter/PostRoundup.php:758
+#, php-format
+msgid "By %s"
+msgstr ""
+
 #: includes/Newsletter/PostSettingsBuilder.php:200
 msgid "Something went wrong preparing the email draft. Try again."
 msgstr ""
 
-#: includes/Newsletter/PostSettingsBuilder.php:741
-#: includes/Newsletter/PostSettingsBuilder.php:790
-#: includes/Newsletter/Sender.php:1365
+#: includes/Newsletter/PostSettingsBuilder.php:780
+#: includes/Newsletter/PostSettingsBuilder.php:829
+#: includes/Newsletter/Sender.php:1372
 msgid "That send date has already passed. Pick a future date and time in the newsletter schedule."
 msgstr ""
 
-#: includes/Newsletter/PostSettingsBuilder.php:765
-#: includes/Newsletter/PostSettingsBuilder.php:820
-#: includes/Newsletter/PostSettingsBuilder.php:861
-#: includes/Newsletter/Sender.php:1376
+#: includes/Newsletter/PostSettingsBuilder.php:804
+#: includes/Newsletter/PostSettingsBuilder.php:859
+#: includes/Newsletter/PostSettingsBuilder.php:900
+#: includes/Newsletter/Sender.php:1383
 msgid "That send date isn't valid. Open the newsletter schedule and choose a different date and time."
 msgstr ""
 
-#: includes/Newsletter/PostSettingsBuilder.php:808
-#: includes/Newsletter/Sender.php:1370
+#: includes/Newsletter/PostSettingsBuilder.php:847
+#: includes/Newsletter/Sender.php:1377
 msgid "The newsletter can't send before this post publishes. Choose a later send time, or schedule the post first."
 msgstr ""
 
 #: includes/Newsletter/PreviewEligibility.php:40
-#: includes/Newsletter/Sender.php:808
-#: includes/Newsletter/Sender.php:936
-#: includes/Newsletter/Sender.php:1363
-#: includes/Newsletter/TestSender.php:125
+#: includes/Newsletter/Sender.php:805
+#: includes/Newsletter/Sender.php:939
+#: includes/Newsletter/Sender.php:1370
+#: includes/Newsletter/TestSender.php:118
 msgid "This post no longer exists. Save or reload the editor and try again."
 msgstr ""
 
@@ -280,8 +445,8 @@ msgid "Connect your beehiiv account in <a>beehiiv settings</a> to preview."
 msgstr ""
 
 #: includes/Newsletter/PreviewEligibility.php:82
-#: includes/Newsletter/Sender.php:1407
-#: includes/Newsletter/TestSender.php:168
+#: includes/Newsletter/Sender.php:1414
+#: includes/Newsletter/TestSender.php:161
 msgid "Choose a publication in <a>beehiiv settings</a>, then try again."
 msgstr ""
 
@@ -289,161 +454,161 @@ msgstr ""
 msgid "Choose a default post template in <a>beehiiv settings</a> to preview."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:377
+#: includes/Newsletter/Sender.php:373
 msgid "We couldn't cancel the scheduled newsletter in beehiiv. Try saving the post again, or cancel it directly in beehiiv."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:423
+#: includes/Newsletter/Sender.php:420
 msgid "A preview of this post is already being prepared. Try again in a moment."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:705
+#: includes/Newsletter/Sender.php:702
 msgid "We couldn't replace the email draft in beehiiv. Try saving the post again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1332
+#: includes/Newsletter/Sender.php:1339
 msgid "Choose a default post template in <a>beehiiv settings</a>, or pick one for this post in the beehiiv sidebar."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1338
+#: includes/Newsletter/Sender.php:1345
 #: src/js/editor/post-settings/components/newsletter-status-notices.js:137
 #: src/js/editor/post-settings/components/newsletter-template-select.js:195
 msgid "Choose a post template before sending this post to beehiiv."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1340
+#: includes/Newsletter/Sender.php:1347
 msgid "Pick a post template for this post's publication in the beehiiv sidebar."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1344
+#: includes/Newsletter/Sender.php:1351
 msgid "Add a title and body content before sending this newsletter."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1346
+#: includes/Newsletter/Sender.php:1353
 msgid "This post doesn't include any blocks beehiiv can send. Add supported content and try again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1351
+#: includes/Newsletter/Sender.php:1358
 #: src/js/editor/post-settings/components/incomplete-advertisement-notice.js:25
 msgid "Select an advertisement for the Advertisement block, or remove the block, to send this newsletter."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1357
+#: includes/Newsletter/Sender.php:1364
 msgid "The selected advertisement is no longer available in beehiiv. Choose a different advertisement or remove the Advertisement block, then try again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1394
+#: includes/Newsletter/Sender.php:1401
 msgid "Connect your beehiiv account in <a>beehiiv settings</a> to send this newsletter."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1417
+#: includes/Newsletter/Sender.php:1424
 msgid "Choose a publication for this post in the beehiiv sidebar."
 msgstr ""
 
 #. translators: 1: removed publication name, 2: default publication name.
-#: includes/Newsletter/Sender.php:1434
+#: includes/Newsletter/Sender.php:1441
 #, php-format
 msgid "The publication \"%1$s\" is no longer connected, so this newsletter was sent to the default publication \"%2$s\" instead."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1461
-#: includes/Newsletter/Sender.php:1496
+#: includes/Newsletter/Sender.php:1468
+#: includes/Newsletter/Sender.php:1503
 msgid "Post not found."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1465
+#: includes/Newsletter/Sender.php:1472
 msgid "Your beehiiv connection expired. Reconnect in <a>beehiiv settings</a>."
 msgstr ""
 
 #. translators: %s: error message from the beehiiv API.
-#: includes/Newsletter/Sender.php:1474
+#: includes/Newsletter/Sender.php:1481
 #, php-format
 msgid "beehiiv rejected this newsletter: %s"
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1480
-#: includes/Newsletter/TestSender.php:631
+#: includes/Newsletter/Sender.php:1487
+#: includes/Newsletter/TestSender.php:624
 msgid "Too many requests. Try again in a moment."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1484
+#: includes/Newsletter/Sender.php:1491
 msgid "beehiiv is temporarily unavailable. Try again later."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1488
-#: includes/Newsletter/Sender.php:1500
+#: includes/Newsletter/Sender.php:1495
+#: includes/Newsletter/Sender.php:1507
 msgid "Something went wrong. Try saving the post again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1504
+#: includes/Newsletter/Sender.php:1511
 msgid "beehiiv took too long to respond. Try again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1508
+#: includes/Newsletter/Sender.php:1515
 msgid "Couldn't reach beehiiv. Try again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1525
+#: includes/Newsletter/Sender.php:1532
 msgid "Something went wrong and the newsletter wasn't sent. Try saving the post again."
 msgstr ""
 
-#: includes/Newsletter/Sender.php:1542
+#: includes/Newsletter/Sender.php:1549
 msgid "Something went wrong and the newsletter couldn't be updated. Try saving the post again."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:132
+#: includes/Newsletter/TestSender.php:125
 #: src/js/editor/post-settings/components/test-email-send.js:63
 msgid "Test emails are available for drafts, pending posts, and scheduled posts."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:142
+#: includes/Newsletter/TestSender.php:135
 #: src/js/editor/post-settings/components/test-email-send.js:76
 msgid "This post's newsletter was already sent, so it can't send a test email."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:149
+#: includes/Newsletter/TestSender.php:142
 #: src/js/editor/post-settings/components/test-email-send.js:83
 msgid "This post's newsletter isn't in sync with beehiiv. Save the post again, then send a test email."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:161
+#: includes/Newsletter/TestSender.php:154
 msgid "Connect your beehiiv account in <a>beehiiv settings</a> to send a test email."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:175
+#: includes/Newsletter/TestSender.php:168
 msgid "Choose a default post template in <a>beehiiv settings</a> to send a test email."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:182
+#: includes/Newsletter/TestSender.php:175
 msgid "Test emails need beehiiv Send API access, available on the Max and Enterprise plans."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:312
+#: includes/Newsletter/TestSender.php:305
 msgid "beehiiv couldn't prepare the test email. Try again."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:325
+#: includes/Newsletter/TestSender.php:318
 msgid "beehiiv is still preparing the test email. Try again in a moment."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:496
-#: includes/Newsletter/TestSender.php:658
+#: includes/Newsletter/TestSender.php:489
+#: includes/Newsletter/TestSender.php:651
 #: src/js/editor/post-settings/components/test-email-send.js:225
 msgid "Something went wrong and the test email wasn't sent. Try again."
 msgstr ""
 
 #. translators: %s: date, time, and timezone when test sends reset.
-#: includes/Newsletter/TestSender.php:616
+#: includes/Newsletter/TestSender.php:609
 #, php-format
 msgid "You've used all test sends for today. They reset on %s."
 msgstr ""
 
-#: includes/Newsletter/TestSender.php:624
+#: includes/Newsletter/TestSender.php:617
 msgid "You've used all test sends for today."
 msgstr ""
 
 #. translators: %s: error message from beehiiv.
-#: includes/Newsletter/TestSender.php:666
+#: includes/Newsletter/TestSender.php:659
 #, php-format
 msgid "The test email wasn't sent: %s"
 msgstr ""
@@ -545,6 +710,10 @@ msgstr ""
 msgid "Publication ID is not configured."
 msgstr ""
 
+#: includes/REST/NewslettersController.php:49
+msgid "Sorry, you are not allowed to view newsletters."
+msgstr ""
+
 #: includes/REST/PostTemplatesController.php:106
 msgid "Publication ID is required."
 msgstr ""
@@ -557,24 +726,24 @@ msgstr ""
 #. translators: %s: comma-separated list of invalid email addresses.
 #: includes/REST/TestSendController.php:115
 #: src/js/editor/post-settings/components/test-email-send.js:195
-#, php-format,js-format
+#, js-format,php-format
 msgid "These email addresses aren't valid: %s"
 msgstr ""
 
-#: src/js/admin/settings/index.js:186
-#: src/js/admin/settings/index.js:302
+#: src/js/admin/settings/index.js:204
+#: src/js/admin/settings/index.js:328
 #: src/js/blocks/advertisement/edit.js:219
 #: src/js/editor/post-settings/components/newsletter-publication-select.js:114
 #: src/js/editor/post-settings/components/newsletter-template-select.js:250
 msgid "Refreshing…"
 msgstr ""
 
-#: src/js/admin/settings/index.js:213
+#: src/js/admin/settings/index.js:235
 #: src/js/editor/post-settings/components/newsletter-template-select.js:258
 msgid "Templates updated from beehiiv."
 msgstr ""
 
-#: src/js/admin/settings/index.js:316
+#: src/js/admin/settings/index.js:342
 #: src/js/editor/post-settings/components/newsletter-publication-select.js:122
 msgid "Publications updated from beehiiv."
 msgstr ""
@@ -626,6 +795,214 @@ msgstr ""
 msgid "Opportunities are cached. Refresh to pull the latest from beehiiv."
 msgstr ""
 
+#: src/js/blocks/gated-content-divider/edit.js:30
+msgid "Ignored. Only the first divider is used. Delete this one."
+msgstr ""
+
+#: src/js/blocks/gated-content-divider/edit.js:34
+msgid "Preview ends here. Content below is gated."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:50
+msgid "Gate settings"
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:56
+msgid "No beehiiv publication is set. Choose one in <a>beehiiv settings</a>."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:70
+msgid "No form ID is set here or on the beehiiv settings page. Readers see the full content until you add one."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:77
+#: src/js/blocks/subscribe-form/edit.js:39
+msgid "Subscribe form ID"
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:83
+msgid "Leave blank to use the default form ID from the beehiiv settings page. Form must be Inline and set to Show a success message, not Redirect."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:89
+msgid "Headline"
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:94
+msgid "Leave blank to use the default from the beehiiv settings page. If that is blank too, no headline is shown."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:100
+#: src/js/blocks/gated-content/edit.js:130
+msgid "Text"
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:105
+msgid "Leave blank to use the default from the beehiiv settings page. If that is blank too, no text is shown."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:111
+msgid "Gated content stays in the page source. Use gating to prompt a subscription, not to protect private content."
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:118
+msgid "Gate card colors"
+msgstr ""
+
+#: src/js/blocks/gated-content/edit.js:122
+msgid "Background"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:52
+msgid "Full"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:59
+msgid "Left"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:60
+msgid "Right"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:89
+msgid "Button"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:90
+msgid "Link"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:100
+msgid "Featured image"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:104
+#: src/js/blocks/post-roundup/edit.js:357
+msgid "Excerpt"
+msgstr ""
+
+#. translators: %d: term ID.
+#: src/js/blocks/post-roundup/edit.js:156
+#, js-format
+msgid "#%d (not found)"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:257
+msgid "Add caption"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:258
+msgid "Image caption"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:276
+msgid "Replace image"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:277
+msgid "Choose image"
+msgstr ""
+
+#. translators: %s: the date the post is scheduled for.
+#: src/js/blocks/post-roundup/edit.js:289
+#, js-format
+msgid "Scheduled for %s. It is sent with the newsletter, so publish it before the email goes out or its link will not open."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:318
+msgid "By"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:373
+msgid "Button label"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:382
+msgid "Reset to post"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:479
+msgid "Inside a Columns block, cards are sent full width, one per row."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:501
+#: src/js/blocks/post-roundup/edit.js:559
+msgid "Post Roundup"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:504
+msgid "Choose posts in the block settings sidebar. Nothing is shown on the website."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:508
+msgid "No published posts to show yet. Nothing is shown on the website."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:564
+msgid "Posts"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:569
+msgid "Automatic"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:573
+msgid "Manual"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:583
+msgid "Choose posts"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:606
+msgid "Number of posts"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:607
+msgid "Shows the latest published posts, newest first. The list is fixed when you send or schedule the newsletter."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:623
+msgid "Categories"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:631
+msgid "Tags"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:638
+msgid "Leave both empty to use every post. A post in any chosen category or tag is included."
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:646
+msgid "Layout"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:648
+msgid "Columns"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:657
+msgid "Table width ratio"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:666
+msgid "Image placement"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:675
+msgid "Display"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:677
+msgid "Read more style"
+msgstr ""
+
+#: src/js/blocks/post-roundup/edit.js:699
+msgid "Every item is turned off, so nothing is sent for this roundup."
+msgstr ""
+
 #: src/js/blocks/subscribe-form/edit.js:22
 msgid "The subscribe form is only rendered on the front-end and cannot be previewed here. View the page to see your form. If the form does not appear, make sure the entered form ID is valid."
 msgstr ""
@@ -636,14 +1013,6 @@ msgstr ""
 
 #: src/js/blocks/subscribe-form/edit.js:35
 msgid "Form settings"
-msgstr ""
-
-#: src/js/blocks/subscribe-form/edit.js:39
-msgid "Subscribe form ID"
-msgstr ""
-
-#: src/js/blocks/subscribe-form/edit.js:44
-msgid "Paste the form ID from your beehiiv embed code (the value of data-beehiiv-form)."
 msgstr ""
 
 #: src/js/blocks/subscribe-form/edit.js:51
@@ -672,7 +1041,7 @@ msgid "Preview email"
 msgstr ""
 
 #: src/js/editor/post-settings/components/email-preview.js:190
-#: src/js/editor/post-settings/index.js:298
+#: src/js/editor/post-settings/index.js:313
 msgid "Email preview"
 msgstr ""
 
@@ -846,8 +1215,16 @@ msgstr ""
 msgid "Templates are cached. Refresh to pull the latest from beehiiv after adding, renaming, or deleting one."
 msgstr ""
 
+#. translators: %d: number of Custom HTML blocks.
+#: src/js/editor/post-settings/components/omitted-blocks-notice.js:33
+#, js-format
+msgid "%d Custom HTML block has script or iframe elements that will not be included in this newsletter."
+msgid_plural "%d Custom HTML blocks have script or iframe elements that will not be included in this newsletter."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of omitted blocks.
-#: src/js/editor/post-settings/components/omitted-blocks-notice.js:28
+#: src/js/editor/post-settings/components/omitted-blocks-notice.js:74
 #, js-format
 msgid "%d block will be omitted from this newsletter."
 msgid_plural "%d blocks will be omitted from this newsletter."
@@ -900,67 +1277,79 @@ msgstr ""
 msgid "A leftover test draft may still be in beehiiv. You can delete it there."
 msgstr ""
 
-#: src/js/editor/post-settings/filters/with-omitted-block-indicator.js:52
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:62
+msgid "Newsletter only"
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:63
+msgid "Send this block to the newsletter only. It does not show on your site."
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-newsletter-only-html.js:121
+msgid "Script and iframe elements are not included in the newsletter."
+msgstr ""
+
+#: src/js/editor/post-settings/filters/with-omitted-block-indicator.js:41
 msgid "Not included in beehiiv newsletter"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:166
+#: src/js/editor/post-settings/index.js:176
 msgid "Newsletter title"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:167
+#: src/js/editor/post-settings/index.js:177
 msgid "Used as the email subject line. Leave empty to use the post title."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:179
+#: src/js/editor/post-settings/index.js:189
 msgid "Newsletter subtitle"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:180
+#: src/js/editor/post-settings/index.js:190
 msgid "Shown as the beehiiv post subtitle. Leave empty for no subtitle."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:191
+#: src/js/editor/post-settings/index.js:201
 msgid "Show title and subtitle in email"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:192
+#: src/js/editor/post-settings/index.js:202
 msgid "Shows the newsletter title and subtitle in the beehiiv email. Off by default."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:239
+#: src/js/editor/post-settings/index.js:249
 msgid "The newsletter can only be sent once and cannot be undone."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:262
+#: src/js/editor/post-settings/index.js:273
 msgid "Snippet newsletter"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:265
+#: src/js/editor/post-settings/index.js:279
 msgid "Send a snippet newsletter with a \"Read More\" button to the full post."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:273
+#: src/js/editor/post-settings/index.js:287
 msgid "Insert the \"More\" block in your post to mark where the snippet ends."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:290
+#: src/js/editor/post-settings/index.js:305
 msgid "Pick a post template for this post to send a test email."
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:303
+#: src/js/editor/post-settings/index.js:318
 msgid "Test email"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:390
+#: src/js/editor/post-settings/index.js:424
 msgid "Yes"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:391
+#: src/js/editor/post-settings/index.js:425
 msgid "No"
 msgstr ""
 
-#: src/js/editor/post-settings/index.js:398
+#: src/js/editor/post-settings/index.js:432
 msgid "Send to newsletter:"
 msgstr ""
 
@@ -975,6 +1364,9 @@ msgid "Places a beehiiv advertisement in the newsletter. Outputs nothing on the 
 msgstr ""
 
 #: src/js/blocks/advertisement/block.json
+#: src/js/blocks/gated-content-divider/block.json
+#: src/js/blocks/gated-content/block.json
+#: src/js/blocks/post-roundup/block.json
 #: src/js/blocks/subscribe-form/block.json
 msgctxt "block keyword"
 msgid "beehiiv"
@@ -990,6 +1382,79 @@ msgctxt "block keyword"
 msgid "ad"
 msgstr ""
 
+#: src/js/blocks/gated-content-divider/block.json
+msgctxt "block title"
+msgid "beehiiv Gate Divider"
+msgstr ""
+
+#: src/js/blocks/gated-content-divider/block.json
+msgctxt "block description"
+msgid "Marks where the preview ends inside a beehiiv Gated Content block."
+msgstr ""
+
+#: src/js/blocks/gated-content-divider/block.json
+#: src/js/blocks/gated-content/block.json
+msgctxt "block keyword"
+msgid "gate"
+msgstr ""
+
+#: src/js/blocks/gated-content-divider/block.json
+msgctxt "block keyword"
+msgid "divider"
+msgstr ""
+
+#: src/js/blocks/gated-content/block.json
+msgctxt "block title"
+msgid "beehiiv Gated Content"
+msgstr ""
+
+#: src/js/blocks/gated-content/block.json
+msgctxt "block description"
+msgid "Shows a preview, then blurs and locks the rest until the reader subscribes through a beehiiv form."
+msgstr ""
+
+#: src/js/blocks/gated-content/block.json
+msgctxt "block keyword"
+msgid "paywall"
+msgstr ""
+
+#: src/js/blocks/gated-content/block.json
+#: src/js/blocks/subscribe-form/block.json
+msgctxt "block keyword"
+msgid "subscribe"
+msgstr ""
+
+#: src/js/blocks/gated-content/block.json
+#: src/js/blocks/subscribe-form/block.json
+msgctxt "block keyword"
+msgid "newsletter"
+msgstr ""
+
+#: src/js/blocks/post-roundup/block.json
+msgctxt "block title"
+msgid "Post Roundup"
+msgstr ""
+
+#: src/js/blocks/post-roundup/block.json
+msgctxt "block description"
+msgid "Adds a roundup of posts to the newsletter. Available in newsletters only. Outputs nothing on the website."
+msgstr ""
+
+#: src/js/blocks/post-roundup/block.json
+msgctxt "block keyword"
+msgid "roundup"
+msgstr ""
+
+#: src/js/blocks/post-roundup/block.json
+msgctxt "block keyword"
+msgid "posts"
+msgstr ""
+
+#: src/js/blocks/post-roundup/block.json
+msgctxt "block keyword"
+msgid "digest"
+msgstr ""
+
 #: src/js/blocks/subscribe-form/block.json
 msgctxt "block title"
 msgid "beehiiv Subscribe Form"
@@ -998,14 +1463,4 @@ msgstr ""
 #: src/js/blocks/subscribe-form/block.json
 msgctxt "block description"
 msgid "Newsletter subscribe form powered by beehiiv."
-msgstr ""
-
-#: src/js/blocks/subscribe-form/block.json
-msgctxt "block keyword"
-msgid "newsletter"
-msgstr ""
-
-#: src/js/blocks/subscribe-form/block.json
-msgctxt "block keyword"
-msgid "subscribe"
 msgstr ""
