@@ -5,7 +5,10 @@
  * injects this stylesheet into the iframed block editor.
  */
 /* stylelint-disable selector-class-pattern -- block editor + dashicons */
-.editor-styles-wrapper .beehiiv-omitted-block {
+// A Custom HTML block that holds script or iframe elements is marked the same way, so
+// publishers see one kind of "not fully in the newsletter" mark.
+.editor-styles-wrapper .beehiiv-omitted-block,
+.editor-styles-wrapper .beehiiv-unsupported-html-block {
 
 	@include beehiiv.omitted-block-background;
 	border-radius: 2px;
