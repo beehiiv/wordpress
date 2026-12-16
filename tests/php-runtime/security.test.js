@@ -7,7 +7,6 @@ const { assertPhpVersion } = require( '../../scripts/check-php-version' );
 const { start, stop } = require( '../../scripts/wp-env-start' );
 
 for ( const [ series, patch ] of [
-	[ '8.2', 35 ],
 	[ '8.3', 36 ],
 	[ '8.4', 27 ],
 	[ '8.5', 12 ],
@@ -33,6 +32,7 @@ test( 'unsupported and unverified PHP releases are rejected', () => {
 		'7.4.33',
 		'8.0.30',
 		'8.1.34',
+		'8.2.35',
 		'8.6.0',
 		'8.4.27RC1',
 		'8.4',

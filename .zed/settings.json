@@ -76,7 +76,7 @@
 		"intelephense": {
 			"settings": {
 				"environment": {
-					"phpVersion": "7.4.0"
+					"phpVersion": "8.3.0"
 				},
 				"stubs": [
 					"wordpress",
