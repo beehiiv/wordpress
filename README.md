@@ -8,7 +8,7 @@ Your beehiiv newsletters, launched straight from the WordPress editor.
 -   [Composer](https://getcomposer.org/)
 -   [Docker](https://www.docker.com/) — only if you use wp-env
 -   **PHP 8.4.27** for the default development environment (`mise install` uses `mise.toml`)
--   The plugin declares compatibility with **WordPress 6.5+** and **PHP 7.4+** (see `beehiiv.php`); use a supported, patched PHP runtime for development and hosting
+-   The plugin declares compatibility with **WordPress 6.5+** and **PHP 8.3+** (see `beehiiv.php`); use a supported, patched PHP runtime for development and hosting
 
 ## Development environments
 
@@ -22,7 +22,6 @@ Development and CI execute PHP only on these supported branches, at or above the
 
 | PHP branch | Minimum patch |
 | ---------- | ------------- |
-| 8.2        | 8.2.35        |
 | 8.3        | 8.3.36        |
 | 8.4        | 8.4.27        |
 | 8.5        | 8.5.12        |
@@ -33,7 +32,7 @@ CI requests the listed host patches with `setup-php` updates enabled and checks 
 
 Direct `npx wp-env start` bypasses this gate and must not be used for development or CI. Keep phpMyAdmin disabled in wp-env configuration because its separate PHP image is not covered by these checks.
 
-The plugin's PHP 7.4 compatibility declaration, Composer platform, and PHPCompatibility static checks remain in place. Removing PHP 7.4–8.1 from the execution matrix means those versions no longer receive dynamic PHPUnit coverage; static checks do not replace that coverage.
+The plugin's minimum supported PHP version is 8.3, and the oldest PHP version CI tests is also 8.3, so every supported PHP version has dynamic PHPUnit coverage. The declaration in `beehiiv.php` and `readme.txt`, the Composer platform and the PHPCompatibility static checks all use 8.3.
 
 ## Setup
 
@@ -97,13 +96,13 @@ Point wp-env at a specific PHP / WordPress core version to check compatibility w
 npm run test:compat -- --php=8.3 --wp=7.0
 ```
 
-That selects PHP 8.3 / WP 7.0 (leaving it set for subsequent `npm run env:start` runs; clear with `npm run env:set-version -- --clear`), **destroys and recreates the wp-env environment**, checks the actual PHP versions against the security requirements above, runs PHPUnit, and writes `tests/phpunit/test-results/php8.3-wp7.0/dashboard.html`. The dashboard contains pass/fail counts, a per-class breakdown, and failure details. Different `--php`/`--wp` combinations have separate report directories. `--php` accepts supported branches 8.2–8.5; `--wp` accepts a WordPress.org release number (e.g. `7.0`) or release candidate (e.g. `7.2-RC2`), `latest` (wp-env's own default), or `nightly`.
+That selects PHP 8.3 / WP 7.0 (leaving it set for subsequent `npm run env:start` runs; clear with `npm run env:set-version -- --clear`), **destroys and recreates the wp-env environment**, checks the actual PHP versions against the security requirements above, runs PHPUnit, and writes `tests/phpunit/test-results/php8.3-wp7.0/dashboard.html`. The dashboard contains pass/fail counts, a per-class breakdown, and failure details. Different `--php`/`--wp` combinations have separate report directories. `--php` accepts supported branches 8.3–8.5; `--wp` accepts a WordPress.org release number (e.g. `7.0`) or release candidate (e.g. `7.2-RC2`), `latest` (wp-env's own default), or `nightly`.
 
 ⚠️ `test:compat` deletes your current wp-env database and content for this project (`wp-env destroy`) every time it runs. Only use it against a wp-env instance you're fine wiping — not one with dev content you want to keep.
 
 To update only the configuration, use `npm run env:set-version -- --php=8.3 --wp=7.0`. It writes to the gitignored `.wp-env.override.json`; apply the change with `npm run env:start`. Back up local content before switching versions. For an intentionally clean environment, `npm run env:destroy` deletes the project's database and content. `npm run test:php:report` regenerates a dashboard from an existing JUnit report (e.g. after `composer test`) without re-running anything.
 
-CI runs PHP 8.2–8.5 against WP 7.0, 7.1 and the newest 7.2 release candidate on every PR (the supported versions are the three most recent major WordPress releases; replace the release candidate entry with `7.2` once 7.2 is released) (see `.github/workflows/test.yml`) and uploads one `phpunit-report-php{X}-wp{Y}` dashboard artifact per combination. E2E tests and release builds require host PHP 8.4.27 or later in that branch; E2E containers use the guarded PHP 8.4 images.
+CI runs PHP 8.3–8.5 against WP 7.0, 7.1 and the newest 7.2 release candidate on every PR (the supported versions are the three most recent major WordPress releases; replace the release candidate entry with `7.2` once 7.2 is released) (see `.github/workflows/test.yml`) and uploads one `phpunit-report-php{X}-wp{Y}` dashboard artifact per combination. E2E tests and release builds require host PHP 8.4.27 or later in that branch; E2E containers use the guarded PHP 8.4 images.
 
 ## Development Commands
 
@@ -233,7 +232,7 @@ npm run lint
 
 Or individually: `lint:js`, `lint:css`, `lint:php`. Autofix variants: `lint:js:fix`, `lint:css:fix`, `lint:php:fix`, plus `npm run format` for Prettier.
 
-On every pull request (and pushes to `main` / `master`), [`.github/workflows/lint.yml`](.github/workflows/lint.yml) runs JS, CSS, and PHP lint under the required check names `Lint (7.4)` through `Lint (8.5)`. These labels identify static compatibility targets. Targets **7.4–8.1** run on patched PHP **8.4.27**; targets **8.2–8.5** run on their patched branches listed above. Each job passes `--runtime-set testVersion <target>-` to PHPCS, keeping end-of-life PHP versions out of CI execution.
+On every pull request (and pushes to `main` / `master`), [`.github/workflows/lint.yml`](.github/workflows/lint.yml) runs JS, CSS, and PHP lint under the required check names `Lint (8.3)` through `Lint (8.5)`. These labels identify static compatibility targets, and each runs on its patched branch listed above. Each job passes `--runtime-set testVersion <target>-` to PHPCS, keeping end-of-life PHP versions out of CI execution. The older `Lint (7.4)` to `Lint (8.2)` check names no longer run: update the repository's required status checks to the new names.
 
 The pinned PHPCompatibility **9.3.5** rules provide partial static checks and predate PHP 8. They do not cover all PHP 8 changes or replace runtime and PHPUnit coverage on the target versions.
 

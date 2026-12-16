@@ -4,7 +4,6 @@ const { execFileSync } = require( 'child_process' );
 
 // https://www.php.net/archive/2026.php#2026-10-21-5
 const minimumVersions = {
-	8.2: 35,
 	8.3: 36,
 	8.4: 27,
 	8.5: 12,
