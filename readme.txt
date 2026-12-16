@@ -19,14 +19,17 @@ The official [beehiiv](https://www.beehiiv.com/?utm_source=wordpress&utm_medium=
 
 Write once in WordPress, publish to your site, and queue the same post for delivery through beehiiv, without copying content between platforms or creating new content for your newsletters.
 
+Three features help you get more from your content. **Subscriber gating** lets you show a preview of a post and keep the rest for readers who subscribe. The **Post Roundup** block collects your posts into a newsletter roundup with cards, so you can point subscribers to more of your writing. The **Newsletter form** puts a beehiiv signup form on any page or post to grow your subscriber list.
+
 = Features =
 
 * Connect your beehiiv account to WordPress
 * Create posts in WordPress and publish or schedule them as newsletters through beehiiv
 * Manage newsletter settings from the block editor
-* Add a newsletter signup form to your website
+* Gate part of a post behind a beehiiv subscribe form with the Gated Content block, so readers see a preview and subscribe to unlock the rest
+* Collect your posts into a newsletter roundup of cards with the Post Roundup block, with options for columns, author, date and image captions
+* Add a newsletter signup form to your website with the Newsletter form, the beehiiv Subscribe Form block, to grow your subscriber list
 * Include sponsored content in your newsletters
-* Gate part of a post behind a beehiiv subscribe form with the Gated Content block
 
 = Supported blocks =
 
@@ -133,6 +136,18 @@ The editor will warn you about any unsupported blocks before you publish.
 Yes.
 
 Enable snippet mode in the beehiiv post settings panel to send a teaser with a link to the full post on your website.
+
+= How do I gate content behind a subscribe form? =
+
+Add the **beehiiv Gated Content** block to a post, write the preview, and add the content you want to lock. Visitors see the preview, then the rest is blurred and locked until they subscribe through your beehiiv form. Logged-in users always see the full content.
+
+= What does the Post Roundup block do? =
+
+The **Post Roundup** block lists posts as cards, with options for columns, author, date, image captions and a "Read more" link style. It is for newsletters only, so it shows in the editor and in your email but outputs nothing on your website.
+
+= How do I add a newsletter signup form to my site? =
+
+Add the **beehiiv Subscribe Form** block to any post or page and enter your beehiiv form ID. Visitors can then join your newsletter without leaving your site.
 
 = Does the Advertisement block appear on my website? =
 
