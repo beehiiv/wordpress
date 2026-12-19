@@ -35,6 +35,7 @@ const META_POST_ID = '_beehiiv_post_id';
 const META_SCHEDULED_AT = '_beehiiv_scheduled_at';
 const META_SENT = '_beehiiv_newsletter_sent';
 const META_ERROR = '_beehiiv_newsletter_error';
+const META_POST_STATE = '_beehiiv_post_state';
 
 const PUBLICATION_ID = 'pub_qa_e2e_nl';
 const TEMPLATE_ID = 'tpl_qa_e2e_nl';
@@ -630,6 +631,86 @@ test.describe( 'US-003: send a newsletter with the beehiiv controls', () => {
 		}
 
 		// Reading the list makes no beehiiv request.
+		expect( getLog() ).toHaveLength( 0 );
+	} );
+
+	test( 'regular Posts list shows beehiiv status and retains the standard post columns', async ( {
+		page,
+	} ) => {
+		seed();
+		const future = new Date( Date.now() + 24 * 60 * 60 * 1000 )
+			.toISOString()
+			.replace( /\.\d{3}Z$/, 'Z' );
+		const posts = [
+			{
+				title: 'QA WP post newsletter not sent',
+				label: 'Not sent',
+				status: 'publish',
+			},
+			{
+				title: 'QA WP post newsletter preview',
+				label: 'Not sent',
+				meta: {
+					[ META_POST_ID ]: 'post_qa_preview',
+					[ META_POST_STATE ]: 'draft',
+				},
+			},
+			{
+				title: 'QA WP post newsletter scheduled',
+				label: 'Scheduled',
+				meta: {
+					[ META_POST_ID ]: 'post_qa_regular_scheduled',
+					[ META_SCHEDULED_AT ]: future,
+				},
+			},
+			{
+				title: 'QA WP post newsletter sent',
+				label: 'Sent',
+				status: 'publish',
+				meta: {
+					[ META_POST_ID ]: 'post_qa_regular_sent',
+					[ META_SENT ]: '1',
+				},
+			},
+			{
+				title: 'QA WP post newsletter failed',
+				label: 'Failed',
+				status: 'publish',
+				meta: { [ META_ERROR ]: 'beehiiv rejected the request' },
+			},
+		];
+		for ( const post of posts ) {
+			createItem( { ...post, type: 'post' } );
+		}
+
+		await loginAsAdmin( page );
+		wpCli( `eval 'beehiiv_e2e_clear_http_log();'` );
+		await page.goto( '/wp-admin/edit.php?s=QA+WP+post+newsletter' );
+
+		const headers = page.locator( 'table.wp-list-table thead' );
+		for ( const column of [
+			'title',
+			'author',
+			'categories',
+			'tags',
+			'comments',
+			'date',
+			'beehiiv_status',
+		] ) {
+			await expect(
+				headers.locator( `th.column-${ column }` )
+			).toHaveCount( 1 );
+		}
+
+		for ( const { title, label } of posts ) {
+			const row = page.locator( 'table.wp-list-table tbody tr', {
+				hasText: title,
+			} );
+			await expect(
+				row.locator( 'td.column-beehiiv_status' )
+			).toHaveText( label );
+		}
+
 		expect( getLog() ).toHaveLength( 0 );
 	} );
 } );

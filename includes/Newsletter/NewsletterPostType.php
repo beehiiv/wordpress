@@ -1,6 +1,6 @@
 <?php
 /**
- * Registers the non-public newsletter content type and its list table columns.
+ * Registers the non-public newsletter content type and newsletter status columns.
  *
  * @package beehiiv
  */
@@ -42,6 +42,13 @@ final class NewsletterPostType {
 		add_filter( 'manage_' . ContentTypes::NEWSLETTER . '_posts_columns', [ self::class, 'columns' ] );
 		add_action(
 			'manage_' . ContentTypes::NEWSLETTER . '_posts_custom_column',
+			[ self::class, 'render_column' ],
+			10,
+			2
+		);
+		add_filter( 'manage_' . ContentTypes::POST . '_posts_columns', [ self::class, 'post_columns' ] );
+		add_action(
+			'manage_' . ContentTypes::POST . '_posts_custom_column',
 			[ self::class, 'render_column' ],
 			10,
 			2
@@ -111,6 +118,18 @@ final class NewsletterPostType {
 			'author'            => __( 'Author', 'beehiiv' ),
 			'date'              => __( 'Date', 'beehiiv' ),
 		];
+	}
+
+	/**
+	 * Add newsletter status to the regular Posts list without replacing its columns.
+	 *
+	 * @param array<string, string> $columns Existing columns.
+	 * @return array<string, string>
+	 */
+	public static function post_columns( $columns ): array {
+		$columns[ self::STATUS_COLUMN ] = __( 'beehiiv status', 'beehiiv' );
+
+		return $columns;
 	}
 
 	/**
