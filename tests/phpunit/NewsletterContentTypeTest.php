@@ -247,6 +247,69 @@ class NewsletterContentTypeTest extends WP_UnitTestCase {
 		$this->assertSame( 'Failed', ob_get_clean() );
 	}
 
+	public function test_regular_post_list_preserves_existing_columns_and_adds_status(): void {
+		$columns = array(
+			'cb'         => 'Checkbox',
+			'title'      => 'Title',
+			'author'     => 'Author',
+			'categories' => 'Categories',
+			'tags'       => 'Tags',
+			'comments'   => 'Comments',
+			'date'       => 'Date',
+			'custom'     => 'Custom column',
+		);
+
+		$this->assertSame(
+			$columns + array( 'beehiiv_status' => 'beehiiv status' ),
+			apply_filters( 'manage_post_posts_columns', $columns )
+		);
+		$this->assertSame( $columns, apply_filters( 'manage_page_posts_columns', $columns ) );
+	}
+
+	public function test_regular_post_status_column_uses_local_meta_only(): void {
+		$cases = array(
+			array( 'Not sent', array() ),
+			array(
+				'Not sent',
+				array(
+					Meta::BEEHIIV_POST_ID    => 'post_preview',
+					Meta::BEEHIIV_POST_STATE => 'draft',
+				)
+			),
+			array(
+				'Scheduled',
+				array(
+					Meta::BEEHIIV_POST_ID      => 'post_scheduled',
+					Meta::BEEHIIV_SCHEDULED_AT => gmdate( 'Y-m-d\TH:i:s\Z', time() + DAY_IN_SECONDS ),
+				)
+			),
+			array(
+				'Sent',
+				array(
+					Meta::BEEHIIV_POST_ID         => 'post_sent',
+					Meta::BEEHIIV_NEWSLETTER_SENT => true,
+				)
+			),
+			array( 'Failed', array( Meta::NEWSLETTER_ERROR => 'Send failed.' ) ),
+		);
+
+		foreach ( $cases as list( $expected, $meta ) ) {
+			$post_id = self::factory()->post->create( array( 'post_status' => 'draft' ) );
+			foreach ( $meta as $key => $value ) {
+				update_post_meta( $post_id, $key, $value );
+			}
+
+			ob_start();
+			do_action( 'manage_post_posts_custom_column', 'beehiiv_status', $post_id );
+			$this->assertSame( $expected, ob_get_clean() );
+		}
+
+		ob_start();
+		do_action( 'manage_post_posts_custom_column', 'custom', $post_id );
+		$this->assertSame( '', ob_get_clean() );
+		$this->assertSame( array(), $this->requests, 'Status must not call beehiiv.' );
+	}
+
 	/**
 	 * R-003: read-only send fields cannot be written on the newsletter REST route.
 	 */
