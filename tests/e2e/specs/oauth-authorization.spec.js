@@ -174,9 +174,9 @@ test.describe( 'OAuth Authorization Initiation', () => {
 		expect( challenge ).toMatch( /^[A-Za-z0-9_-]{43}$/ );
 		expect( method ).toBe( 'S256' );
 
-		// BR-003: scopes cover identify, publications, and posts.
+		// BR-003: scopes cover identify, publications, posts, and the ad network.
 		expect( authorizeUrl.searchParams.get( 'scope' ) ).toBe(
-			'identify:read publications:read posts:read posts:write'
+			'identify:read publications:read posts:read posts:write ad_network:read'
 		);
 
 		// Cross-check the state param actually matches what Authorization
